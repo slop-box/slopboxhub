@@ -20,10 +20,14 @@
     var li = el('li', { 'class': 'card' });
     li.appendChild(el('h2', null, game.name || game.id));
 
+    // Tags (tags.js) show as chips after the player count. A games.json from before tags still works:
+    // its needsTv decides where Start New Room goes.
+    var tags = Array.isArray(game.tags) ? game.tags : [game.needsTv === false ? 'no-tv' : 'tv-required'];
     var chips = el('ul', { 'class': 'chips' });
     if (game.players) chips.appendChild(el('li', null, game.players + ' players'));
-    chips.appendChild(el('li', null, game.needsTv ? 'tv' : 'phones only'));
-    (game.extraDevices || []).forEach(function (d) { chips.appendChild(el('li', null, d)); });
+    SlopBoxTags.sorted(tags).forEach(function (t) {
+      chips.appendChild(el('li', { 'class': 'tag-' + t.tag }, t.label));
+    });
     li.appendChild(chips);
 
     if (game.blurb) li.appendChild(el('p', { 'class': 'blurb' }, game.blurb));
@@ -37,7 +41,7 @@
     var actions = el('div', { 'class': 'actions' });
     c.slot = el('div', { 'class': 'join-slot' });
     actions.appendChild(c.slot);
-    actions.appendChild(el('a', { 'class': 'btn', href: gameUrl(game.id, game.needsTv ? '/tv?new=1' : '/?new=1') }, 'Start New Room'));
+    actions.appendChild(el('a', { 'class': 'btn', href: gameUrl(game.id, SlopBoxTags.startsOnTv(tags) ? '/tv?new=1' : '/?new=1') }, 'Start New Room'));
     li.appendChild(actions);
 
     cards.push(c);

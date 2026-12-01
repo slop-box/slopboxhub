@@ -130,6 +130,7 @@ async function gateTests() {
   startHub(PORT, {
     SLOPBOX_ADMIN_PASSWORD: PASSWORD, DATA_DIR: dataDir,
     GATE_OPEN_HOURS: String(2 / 3600), GATE_GRACE_MINUTES: String(3 / 60),
+    GIT_SHA: '0123456789abcdef0123456789abcdef01234567',
   });
   {
     await waitForHub();
@@ -138,6 +139,14 @@ async function gateTests() {
       assert.equal((await get('/')).status, 200);
       assert.ok(Array.isArray(await (await get('/games.json')).json()));
       assert.equal((await (await get('/status')).json()).phase, 'closed');
+    });
+
+    await step('every page shows the short commit SHA the hub was built from', async () => {
+      for (const p of ['/', '/admin', '/closed']) {
+        const html = await (await get(p)).text();
+        assert.ok(html.includes('>Version 0123456</p>'), `${p} has no version tag`);
+        assert.ok(!html.includes('<!-- version -->'), `${p} still has the placeholder`);
+      }
     });
 
     await step('icons and the web app manifest load, with the right types', async () => {
@@ -340,7 +349,7 @@ async function updateTests() {
   BASE = `http://127.0.0.1:${PORT2}`;
   const gamesFile = path.join(dataDir2, 'games.json');
   fs.writeFileSync(gamesFile, JSON.stringify(['quickpic', 'current', 'broken', 'slow']
-    .map((id) => ({ id, name: id, needsTv: false, blurb: 'test' }))));
+    .map((id) => ({ id, name: id, tags: ['no-tv', 'phone-each'], blurb: 'test' }))));
   HUB2_ENV.GAMES_FILE = gamesFile;
   await startWatchtower();
   await startCaddy();

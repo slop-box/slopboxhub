@@ -8,6 +8,9 @@ COPY games.json ./
 # Party gate and update state. Owned by node so a new Docker named volume mounted here starts writable.
 RUN mkdir -p /app/data && chown node:node /app/data
 ENV NODE_ENV=production PORT=8080 DATA_DIR=/app/data
+# Commit this image was built from. The publish workflow passes it; the hub shows it in every page footer.
+ARG GIT_SHA=""
+ENV GIT_SHA=$GIT_SHA
 EXPOSE 8080
 LABEL com.centurylinklabs.watchtower.enable="true"
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s \

@@ -33,7 +33,7 @@ Every Slop Box game follows these rules. They let the hub run, route, gate and u
 
 ## Pages
 
-9. **Players start at `/`.** A TV is optional. If the game uses one, its page is at `/tv`, and `games.json` sets `"needsTv": true`. Extra device pages are fine (QuickPic has `/draw` for its tablet).
+9. **Players start at `/`.** A TV is optional. If the game uses one, its page is at `/tv`. Its `games.json` tags say whether the TV is required, optional or not used (Tags in [CONTRIBUTING.md](CONTRIBUTING.md#tags)). Extra device pages are fine (QuickPic has `/draw` for its tablet).
 10. **Works behind HTTPS and a proxy.** The browser is on `https://`, but the container only sees plain HTTP from Caddy.
     - Build every URL from `location.origin`. Never hard-code a host, port or `http://`.
     - Open WebSockets with `(location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'`.
@@ -55,7 +55,7 @@ Each game card on the Slop Box page has two buttons, **Join Room** and **Start N
     |---|---|---|
     | `/?room=<code>` | The phone page for that room, with no code to type. A phone that remembers its player name joins straight away; otherwise it asks only for the name, with a way to pick a different room. Codes ignore case. | **Join Room**, and the TV's join QR code |
     | `/tv?new=1` | The TV page opens a new room straight away, skipping any title screen. | **Start New Room** (TV games) |
-    | `/?new=1` | The phone page starts a new room (phone-only games). | **Start New Room** (`"needsTv": false`) |
+    | `/?new=1` | The phone page starts a new room (phone-only games, and TV-optional games played without a TV). | **Start New Room** (`no-tv` games) |
 
     The TV's join QR code links to `/?room=<code>`, so scanning it puts the phone in that room. The party gate keeps the code when it sends a new phone through `/pass`.
 

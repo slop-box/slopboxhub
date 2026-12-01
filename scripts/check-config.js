@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
+const TAGS = require(path.join(ROOT, 'hub', 'public', 'tags.js'));
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // Services that aren't games. Game ids can't use these names either, or the compose service would clash.
 const INFRA = ['caddy', 'cloudflared', 'hub'];
@@ -43,19 +44,44 @@ games.forEach((g, i) => {
   if (ids.includes(g.id)) fail('games.json', `${where}: id "${g.id}" is listed twice`);
   ids.push(g.id);
   if (typeof g.name !== 'string' || !g.name.trim()) fail('games.json', `${where}: "name" is required`);
-  if (typeof g.needsTv !== 'boolean') fail('games.json', `${where}: "needsTv" must be true or false`);
   if (typeof g.blurb !== 'string' || !g.blurb.trim()) fail('games.json', `${where}: "blurb" is required`);
   if (g.players != null && (typeof g.players !== 'string' || g.players !== g.players.toLowerCase())) {
     fail('games.json', `${where}: "players" must be a lowercase string, e.g. "4+" (it shows as a tag)`);
   }
-  if (g.extraDevices != null && (!Array.isArray(g.extraDevices) ||
-      !g.extraDevices.every((d) => typeof d === 'string' && d && d === d.toLowerCase()))) {
-    fail('games.json', `${where}: "extraDevices" must be a list of lowercase strings, e.g. ["tablet"]`);
-  }
+  checkTags(g, where);
   if (g.repo != null && (typeof g.repo !== 'string' || !g.repo.startsWith('https://github.com/slop-box/'))) {
     warn('games.json', `${where}: "repo" usually points at https://github.com/slop-box/<repo>`);
   }
 });
+
+// Tags come from hub/public/tags.js, the same list the landing page uses. See Tags in CONTRIBUTING.md.
+function checkTags(g, where) {
+  const see = 'See Tags in CONTRIBUTING.md.';
+  if ('needsTv' in g || 'extraDevices' in g) {
+    fail('games.json', `${where}: "needsTv" and "extraDevices" were replaced by "tags", e.g. ["tv-required", "phone-each"]. ${see}`);
+  }
+  if (!Array.isArray(g.tags)) return fail('games.json', `${where}: "tags" must be a list, e.g. ["tv-required", "phone-each"]. ${see}`);
+  const seen = new Set();
+  const inGroup = {};
+  for (const t of g.tags) {
+    const info = TAGS.info(t);
+    if (!info) { fail('games.json', `${where}: unknown tag ${JSON.stringify(t)}. ${see}`); continue; }
+    if (seen.has(t)) fail('games.json', `${where}: tag "${t}" is listed twice`);
+    seen.add(t);
+    (inGroup[info.group] = inGroup[info.group] || []).push(t);
+  }
+  const choices = {
+    tv: '"tv-required", "tv-optional" or "no-tv"',
+    phones: '"phone-each", or "phones-<n>" (or "phones-<n>-<m>") for that many phones in all; the TV and a tablet don\'t count',
+  };
+  for (const group of TAGS.GROUPS.filter((gr) => gr.one)) {
+    const have = inGroup[group.id] || [];
+    if (have.length !== 1) {
+      fail('games.json', `${where}: needs exactly one ${group.id} tag: ${choices[group.id]}` +
+        (have.length ? ` (it has ${have.map((t) => `"${t}"`).join(', ')})` : ''));
+    }
+  }
+}
 
 // ---------- docker-compose.yml ----------
 

@@ -48,6 +48,10 @@ const updates = createUpdates({
 // Rooms. The hub asks each game for its open rooms through Caddy (so the party gate applies), with
 // Host: <id>.<domain>. Locally there's no Caddy: set ROOMS_PROXY to a game's address to try it out.
 const ROOMS_PROXY = (process.env.ROOMS_PROXY || (DOMAIN ? 'http://caddy:80' : '')).replace(/\/+$/, '');
+// The commit this image was built from. The publish workflow passes GIT_SHA as a build arg; running
+// from a checkout shows "dev". Printed at the bottom of every page so you can tell an update landed.
+const GIT_SHA = (process.env.GIT_SHA || '').trim();
+const VERSION = GIT_SHA.slice(0, 7) || 'dev';
 const rooms = createRooms({
   proxy: ROOMS_PROXY,
   hostFor: (id) => `${id}.${DOMAIN || 'localhost'}`,
@@ -145,6 +149,8 @@ function safeNext(next) {
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const versionTag = () => `<p class="version"${GIT_SHA ? ` title="${esc(GIT_SHA)}"` : ''}>Version ${esc(VERSION)}</p>`;
+
 function page(title, body, scripts = []) {
   return `<!doctype html>
 <html lang="en">
@@ -165,6 +171,7 @@ function page(title, body, scripts = []) {
 <main class="narrow">
   <header><a class="logo-link" href="/"><h1><img class="logo-mark" src="/icon.svg" alt="" width="64" height="64">Slop<span>Box</span></h1></a></header>
 ${body}
+  <footer>${versionTag()}</footer>
 </main>
 ${scripts.map((s) => `<script src="${s}"></script>`).join('\n')}
 </body>
@@ -457,6 +464,8 @@ function serveStatic(res, pathname) {
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, TYPES['.html'], page('Not found', '<section class="panel"><h2>Nothing here</h2><p><a class="text-link" href="/">Back to Slop Box</a></p></section>'));
     const type = TYPES[path.extname(file)] || 'application/octet-stream';
+    // The landing page is static; its footer gets the version filled in here.
+    if (rel === 'index.html') data = String(data).replace('<!-- version -->', versionTag());
     send(res, 200, type, data, { 'Cache-Control': type.startsWith('text/html') ? 'no-cache' : 'public, max-age=300' });
   });
 }

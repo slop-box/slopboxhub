@@ -91,8 +91,7 @@ Example `games.json` entry. The `id` is also the subdomain, so there's no separa
   "id": "quickpic",
   "name": "QuickPic",
   "players": "4–12",
-  "needsTv": true,
-  "extraDevices": ["tablet"],
+  "tags": ["tv-required", "phones-1-2", "tablet"],
   "blurb": "Draw blind. Your team shouts guesses at the TV.",
   "repo": "https://github.com/slop-box/QuickPic"
 }
@@ -113,7 +112,7 @@ Example `games.json` entry. The `id` is also the subdomain, so there's no separa
 1. **One id.** Lowercase letters, digits and hyphens. It's the game's subdomain (`<id>.<domain>`), image (`ghcr.io/slop-box/<id>`), compose service name and data volume (`<id>-data`).
 2. **One container**, built from a Dockerfile in the game's repo.
 3. **Listens on `$PORT`.** The default port doesn't matter, because Caddy reaches containers by name on a shared Docker network, not through host ports.
-4. **Routes:** players start at `/`. A TV is optional. Games that use one put its page at `/tv` and set `"needsTv": true` in `games.json`. Other device pages are allowed (QuickPic has `/draw`).
+4. **Routes:** players start at `/`. A TV is optional. Games that use one put its page at `/tv` and tag themselves `tv-required` or `tv-optional` in `games.json`. Other device pages are allowed (QuickPic has `/draw`).
 5. **`GET /healthz`** returns `200` when the game is ready. The Dockerfile `HEALTHCHECK` uses it.
 6. **Works behind HTTPS and a proxy:**
    - Build URLs from `location.origin`, never a hard-coded host or port.

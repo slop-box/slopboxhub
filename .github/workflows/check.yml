@@ -28,7 +28,7 @@ jobs:
           node-version: "22"
 
       - name: Landing page scripts parse
-        run: node --check hub/public/app.js && node --check hub/public/status.js
+        run: node --check hub/public/app.js && node --check hub/public/status.js && node --check hub/public/tags.js
 
       - name: Hub and party gate tests
         run: node hub/test.js

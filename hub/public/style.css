@@ -117,6 +117,7 @@ h1 span { color: var(--accent); margin-left: 0.12em; }
   letter-spacing: 0.2px;
   text-transform: lowercase; /* tags stay lowercase whatever games.json says */
 }
+.chips li.tag-beta { background: rgba(229, 168, 46, 0.22); color: #ffe2a8; }
 
 .blurb { margin: 0 0 1rem; color: var(--muted); letter-spacing: 0.2px; }
 
@@ -203,6 +204,8 @@ footer {
   font-size: 0.85rem;
 }
 footer p { margin: 0.25rem 0; }
+/* Commit the hub was built from, so you can tell when an update landed. */
+.version { margin-top: 0.75rem; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 0.75rem; opacity: 0.7; }
 .text-link { color: var(--accent); }
 .text-link:hover { color: var(--accent-hi); }
 

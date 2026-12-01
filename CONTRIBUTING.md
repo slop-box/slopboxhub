@@ -12,7 +12,7 @@ If a developer pointed you at this file, walk them through it in order:
 - **Ask before anything outward-facing.** That means creating, transferring or renaming a repo, pushing, changing package visibility, and opening a pull request. Say what will happen, then wait for a yes.
 - **Clone this repo early** (Section 1). It gives you local copies of everything this guide refers to: [GAME_CONTRACT.md](https://github.com/slop-box/slopboxhub/blob/main/GAME_CONTRACT.md), [games.json](https://github.com/slop-box/slopboxhub/blob/main/games.json), the compose file, the Caddyfile, and the checker `scripts/check-config.js`. The contract is the source of truth for what a game must do. Read it before changing any game code.
 - **Never commit secrets.** That covers passwords, tokens and the server's domain. The domain stays out of every repo, because games build URLs from `location.origin`.
-- **Only touch your own game's entries.** In the hub, change your game's entries in `games.json`, `docker-compose.yml` and `proxy/Caddyfile`. Two other changes are allowed when the game needs them: its line in the compose file's top-level `volumes:` block if it saves data, and `.env.example` if it needs settings. Leave everything else alone. You can't push to the hub's `main`, so the change goes through a pull request.
+- **Only touch your own game's entries.** In the hub, change your game's entries in `games.json`, `docker-compose.yml` and `proxy/Caddyfile`. Three other changes are allowed when the game needs them: its line in the compose file's top-level `volumes:` block if it saves data, `.env.example` if it needs settings, and a new tag in `hub/public/tags.js` plus the [Tags](#tags) table if none of the existing ones fit. Leave everything else alone. You can't push to the hub's `main`, so the change goes through a pull request.
 - **Know when you're blocked on the server owner.** Some steps only the server owner can do. They're listed in [When you need the server owner](#when-you-need-the-server-owner). When you hit one, tell the developer exactly what to ask for.
 
 ## What you need
@@ -198,14 +198,44 @@ git switch -c add-<id>
   "id": "<id>",
   "name": "Space Lawyers",
   "players": "3–8",
-  "needsTv": true,
-  "extraDevices": [],
+  "tags": ["tv-required", "phone-each"],
   "blurb": "One sentence that makes people want to play.",
   "repo": "https://github.com/slop-box/<id>"
 }
 ```
-- `players` and `extraDevices` show as tags on the landing page, so write them in lowercase (e.g. `"4+"`, `["tablet"]`).
-- The landing page gives every game **Join Room** and **Start New Room** buttons (see Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). If `needsTv` is `true`, **Start New Room** opens `/tv?new=1`, otherwise `/?new=1`.
+- `players` shows as the first chip on the game's card, so write it in lowercase (e.g. `"4+"`).
+- `tags` say what a group needs to play. Pick them from [Tags](#tags) below.
+- The landing page gives every game **Join Room** and **Start New Room** buttons (see Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). **Start New Room** opens `/tv?new=1`, or `/?new=1` for a `no-tv` game.
+
+### Tags
+
+Tags show as chips on the game's card, so people can see at a glance what they need to play: `4+ players` `tv req'd` `1 phone per player`. Every game has **exactly one TV tag**, **exactly one phone tag**, and any extras that apply.
+
+| Tag | Shows as | Use it when |
+|---|---|---|
+| **TV: pick one** | | |
+| `tv-required` | TV req'd | The game can't be played without its `/tv` page on a shared screen. |
+| `tv-optional` | TV optional | It has a `/tv` page, but a group can play on phones alone. **Start New Room** opens the TV page, so a phone must also be able to start a room from `/?new=1`. |
+| `no-tv` | No TV | It has no `/tv` page. **Start New Room** opens `/?new=1`. |
+| **Phones: pick one** | | |
+| `phone-each` | 1 phone per player | Every player needs their own phone. |
+| `phones-<n>` | n phones total | The whole group shares a set number of phones, whatever its size, e.g. `phones-1` for one scorekeeper phone. |
+| `phones-<n>-<m>` | n–m phones total | The same, for a range, e.g. `phones-1-2` for one or two scorekeepers. |
+| **Extras: any that apply** | | |
+| `tablet` | Tablet req'd | The game needs a tablet as well as phones, e.g. QuickPic's drawing station. |
+| `beta` | Beta | Playable, but still rough. Drop it once the game is solid. |
+
+- **Count phones only.** The TV has its own tag, and a tablet has its own tag. A game played on a TV with one scorekeeper phone is `["tv-required", "phones-1"]`.
+- **Count what the game needs, not what it allows.** Spectators who can join with a phone don't make a game `phone-each`.
+- **Need a tag that isn't here?** Add it to [hub/public/tags.js](hub/public/tags.js) and to this table in the same pull request. That file is the one list: the landing page takes the labels from it, and the Hub checks reject any tag that isn't in it.
+
+Examples from the games already on the hub:
+
+| Game | Tags | Card shows |
+|---|---|---|
+| Debate Bros | `["tv-required", "phone-each"]` | tv req'd · 1 phone per player |
+| Bank | `["tv-optional", "phones-1"]` | tv optional · 1 phone total |
+| QuickPic | `["tv-required", "phones-1-2", "tablet"]` | tv req'd · 1–2 phones total · tablet req'd |
 
 **`docker-compose.yml`:** add a service next to the other games.
 ```yaml
@@ -281,6 +311,7 @@ The **Hub checks** run on the pull request and must pass before it can merge. Th
 - a bind mount, or a volume other than `<id>-data` at `/app/data`
 - a Caddy block without `import gate`
 - a broken Caddyfile
+- a missing or unknown tag, or two tags where a game gets one (e.g. two TV tags)
 
 The server owner is asked to review automatically.
 
