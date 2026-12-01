@@ -1,17 +1,28 @@
 /* Written for older TV browsers too (LG webOS 6 is roughly Chrome 79): no flex `gap`, no :has(),
-   no container queries. Sizes scale with the screen so the page reads from the couch. */
+   no container queries. Sizes scale with the screen so the page reads from the couch.
+   Look: dark charcoal "security console" panels, terminal green accent, violet for tags.
+   System fonts only, so nothing loads from outside the box. */
 
 :root {
-  --bg: #16121f;
-  --card: #241d33;
-  --card-edge: #3a2f52;
-  --text: #f5f0ff;
-  --muted: #b3a8cc;
-  --accent: #ffd23f;
-  --accent-ink: #231a00;
-  --accent-2: #ff6fb5;
-  --focus: #7cf3ff;
-  --radius: 14px;
+  --bg: #181b21;
+  --surface: #1f2229;
+  --card: #2a2d35;
+  --card-edge: #353841;
+  --text: #f1f1f1;
+  --heading: #ffffff;
+  --muted: #a0a4a2;
+  --accent: #00da75;
+  --accent-hi: #14ff92;
+  --accent-deep: #00aa5b;
+  --accent-ink: #1f2229;
+  --accent-2: #605be5;
+  --warn: #ffc845;
+  --danger: #ff5757;
+  --focus: #ffffff;
+  --radius: 6px;
+  --gradient: linear-gradient(240deg, var(--accent) 0%, var(--accent-hi) 100%);
+  --heading-font: "Roboto Condensed", "Bahnschrift", "Avenir Next Condensed", "Arial Narrow", sans-serif-condensed, system-ui, sans-serif;
+  --body-font: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -21,13 +32,24 @@ html { font-size: clamp(16px, 1.15vw + 10px, 30px); }
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
-  background-image: radial-gradient(circle at 15% 0%, #2d1f47 0, transparent 45%),
-                    radial-gradient(circle at 100% 100%, #3a1a33 0, transparent 40%);
+  background-color: var(--bg);
+  /* Green glow top left, violet glow bottom right, over a faint circuit-board grid. */
+  background-image: radial-gradient(circle at 10% -10%, rgba(0, 218, 117, 0.16) 0, transparent 45%),
+                    radial-gradient(circle at 105% 110%, rgba(96, 91, 229, 0.18) 0, transparent 45%),
+                    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: auto, auto, 2.5rem 2.5rem, 2.5rem 2.5rem;
   background-attachment: fixed;
   color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.4;
+  font-family: var(--body-font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2 {
+  font-family: var(--heading-font);
+  font-stretch: condensed;
+  color: var(--heading);
 }
 
 main {
@@ -36,19 +58,22 @@ main {
   padding: 1.5rem 16px 2rem;
 }
 
-header { margin-bottom: 1.5rem; }
+header {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--card-edge);
+}
 
 h1 {
   margin: 0;
   font-size: 3rem;
   line-height: 1;
-  letter-spacing: -0.02em;
-  font-weight: 900;
-  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
-h1 span { color: var(--accent-2); margin-left: 0.15em; }
+h1 span { color: var(--accent); margin-left: 0.12em; }
 
-.tagline { margin: 0.5rem 0 0; color: var(--muted); max-width: 36rem; }
+.tagline { margin: 0.5rem 0 0; color: var(--muted); max-width: 36rem; letter-spacing: 0.2px; }
 
 .games {
   list-style: none;
@@ -60,46 +85,61 @@ h1 span { color: var(--accent-2); margin-left: 0.15em; }
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--card);
+  background: var(--surface);
   border: 1px solid var(--card-edge);
   border-radius: var(--radius);
-  padding: 1.1rem 1.1rem 1rem;
+  padding: 1.2rem 1.2rem 1.1rem;
+  transition: border-color 0.4s, box-shadow 0.4s;
+}
+/* Green edge on the card holding the focused button, so the couch can see where they are. */
+.card:hover, .card:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 218, 117, 0.25), 0 0.6rem 1.6rem rgba(0, 0, 0, 0.35);
 }
 
-.card h2 { margin: 0 0 0.4rem; font-size: 1.5rem; line-height: 1.15; }
+.card h2 { margin: 0 0 0.5rem; font-size: 1.6rem; line-height: 1.15; font-weight: 400; }
 
 .chips { margin: 0 0 0.6rem; padding: 0; list-style: none; }
 .chips li {
   display: inline-block;
   margin: 0 0.35rem 0.35rem 0;
   padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--muted);
+  border-radius: 3px;
+  background: rgba(96, 91, 229, 0.22);
+  color: #d6d4ff;
   font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
   text-transform: lowercase; /* tags stay lowercase whatever games.json says */
 }
 
-.blurb { margin: 0 0 1rem; }
+.blurb { margin: 0 0 1rem; color: var(--muted); letter-spacing: 0.2px; }
 
 .actions { margin-top: auto; display: flex; flex-wrap: wrap; }
 .actions .btn { flex: 1 1 8rem; margin: 0.25rem; }
 .actions { margin-left: -0.25rem; margin-right: -0.25rem; margin-bottom: -0.25rem; }
 
+/* Primary: solid green gradient. Secondary: green outline that fills on hover/focus. */
 .btn {
   display: block;
   padding: 0.65rem 0.8rem;
-  border-radius: 10px;
+  border-radius: var(--radius);
   border: 2px solid var(--accent);
-  background: var(--accent);
+  background-color: var(--accent);
+  background-image: var(--gradient);
   color: var(--accent-ink);
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.2px;
   text-align: center;
   text-decoration: none;
+  transition: background-color 0.4s, color 0.4s, border-color 0.4s;
 }
-.btn.secondary { background: transparent; color: var(--accent); }
+.btn:hover { border-color: var(--accent-hi); }
+.btn.secondary { background-color: transparent; background-image: none; color: var(--heading); }
+.btn.secondary:hover, .btn.secondary:focus { background-color: var(--accent); background-image: var(--gradient); color: var(--accent-ink); }
 
 /* Visible focus for TV remotes and keyboards. Browsers without :focus-visible ignore the second rule. */
 .btn:focus, .text-link:focus { outline: 4px solid var(--focus); outline-offset: 3px; }
@@ -107,64 +147,76 @@ h1 span { color: var(--accent-2); margin-left: 0.15em; }
 
 .note { color: var(--muted); }
 
-footer { margin-top: 2rem; color: var(--muted); font-size: 0.85rem; }
+footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--card-edge);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
 footer p { margin: 0.25rem 0; }
 .text-link { color: var(--accent); }
+.text-link:hover { color: var(--accent-hi); }
 
 /* ---------- Gate status (landing page banner, admin and closed pages) ---------- */
 
 .banner {
   margin: 0 0 1.25rem;
   padding: 0.6rem 0.9rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius);
+  border-left: 3px solid var(--card-edge);
+  background: var(--surface);
   color: var(--muted);
 }
 .banner[hidden] { display: none; }
 .banner strong { color: var(--text); }
-.banner.open strong { color: #7dff9a; }
-.banner.grace strong { color: var(--accent); }
+.banner.open { border-left-color: var(--accent); }
+.banner.open strong { color: var(--accent); }
+.banner.grace { border-left-color: var(--warn); }
+.banner.grace strong { color: var(--warn); }
+.banner.closed { border-left-color: var(--danger); }
 
 .narrow { max-width: 34rem; }
 .logo-link { text-decoration: none; }
-.logo-link:focus { outline: 4px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+.logo-link:focus { outline: 4px solid var(--focus); outline-offset: 3px; border-radius: var(--radius); }
 
 .panel {
-  background: var(--card);
+  background: var(--surface);
   border: 1px solid var(--card-edge);
   border-radius: var(--radius);
-  padding: 1.1rem;
+  padding: 1.2rem;
   margin-bottom: 1rem;
 }
-.panel h2 { margin: 0 0 0.5rem; font-size: 1.4rem; }
+.panel h2 { margin: 0 0 0.5rem; font-size: 1.5rem; font-weight: 400; }
 .panel p { margin: 0 0 0.75rem; }
 
-.status { font-weight: 800; font-size: 1.3rem; }
-.status-open { color: #7dff9a; }
-.status-grace { color: var(--accent); }
-.status-closed { color: var(--accent-2); }
+.status { font-family: var(--heading-font); font-stretch: condensed; font-weight: 600; font-size: 1.4rem; }
+.status-open { color: var(--accent); }
+.status-grace { color: var(--warn); }
+.status-closed { color: var(--danger); }
 
-.error { color: #ff8a8a; font-weight: 600; }
+.error { color: var(--danger); font-weight: 600; }
 .muted { color: var(--muted); font-size: 0.9rem; }
 
-.stack label { display: block; margin-bottom: 0.3rem; }
+.stack label { display: block; margin-bottom: 0.3rem; color: var(--muted); }
 .stack input {
   display: block;
   width: 100%;
   margin-bottom: 0.9rem;
   padding: 0.6rem 0.7rem;
-  border-radius: 10px;
+  border-radius: var(--radius);
   border: 2px solid var(--card-edge);
   background: var(--bg);
   color: var(--text);
   font: inherit;
+  transition: border-color 0.3s;
 }
-.stack input:focus { outline: none; border-color: var(--focus); }
-.stack .btn { width: 100%; font: inherit; font-weight: 700; cursor: pointer; }
+.stack input:focus { outline: none; border-color: var(--accent); }
+.stack .btn { width: 100%; font: inherit; font-weight: 600; cursor: pointer; }
 
 .row { display: flex; flex-wrap: wrap; margin: 0 -0.25rem 0.5rem; }
 .row form { flex: 1 1 10rem; margin: 0.25rem; }
-.row .btn { width: 100%; font: inherit; font-weight: 700; cursor: pointer; }
+.row .btn { width: 100%; font: inherit; font-weight: 600; cursor: pointer; }
 
 .inline { display: inline; }
 .link-button {
@@ -179,8 +231,8 @@ footer p { margin: 0.25rem 0; }
 .updates li:first-child { border-top: 0; padding-top: 0; }
 .updates span { display: block; color: var(--muted); font-size: 0.9rem; }
 .updates span span { display: inline; font-size: inherit; }
-.updates .warn { color: var(--accent); }
-.updates .error { color: #ff8a8a; font-weight: 600; }
+.updates .warn { color: var(--warn); }
+.updates .error { color: var(--danger); font-weight: 600; }
 
 /* Only show the remote hint on big screens, where a TV is likely. */
 .remote-hint { display: none; }

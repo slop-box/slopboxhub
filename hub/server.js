@@ -138,7 +138,7 @@ function page(title, body, scripts = []) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#16121f">
+<meta name="theme-color" content="#181b21">
 <meta name="robots" content="noindex">
 <title>${esc(title)}</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
