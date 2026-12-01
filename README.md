@@ -17,7 +17,7 @@ Slop Box runs on an Unraid server behind a Cloudflare Tunnel. The hub lives at `
 
 | Path | What it does |
 |---|---|
-| [games.json](games.json) | The list of games the landing page shows |
+| [games.json](games.json) | The list of games the landing page shows. The page lists the most recently updated game first (its last update on the server, as on the admin page), with Scoreboard always last (`ALWAYS_LAST` in [hub/server.js](hub/server.js)). |
 | [docker-compose.yml](docker-compose.yml) | Every container on the server: Caddy and each game |
 | [proxy/Caddyfile](proxy/Caddyfile) | Routes `<id>.<domain>` to each game's container |
 | [hub/](hub/) | The landing page with each game's rooms, the party gate and the update lock (`ghcr.io/slop-box/hub`). Run it locally with `node hub/server.js` and open `http://localhost:8080`. Test it with `node hub/test.js`. |
