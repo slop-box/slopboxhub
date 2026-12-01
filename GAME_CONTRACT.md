@@ -65,7 +65,7 @@ Each game card on the Slop Box page has two buttons, **Join Room** and **Start N
     - Running on its own (`localhost`, or an IP address on the home network) there's no Slop Box page, so go to the game's own start page instead.
     - Closing a room should need a secret that only the creating device has (the template's `host`), so a player can't close someone else's room.
 
-A game that doesn't answer `/rooms` yet still works: its card shows no count, and **Join Room** just opens the game's phone page.
+A game that doesn't answer `/rooms` yet still works, but its **Join Room** stays grayed out, because the hub can't tell whether any rooms are open. Players join by scanning the TV's QR code instead.
 
 ## Development
 

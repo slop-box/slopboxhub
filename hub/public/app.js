@@ -55,8 +55,8 @@
   var plural = function (n) { return n + (n === 1 ? ' room' : ' rooms') + ' open'; };
 
   // Puts the right "Join Room" control in the card for `count` open rooms (null: the game didn't say):
-  //   0           grayed-out button
-  //   1 or null   a link: the hub sends the player into the only room, or to the game's join screen
+  //   0 or null   grayed-out button that can't be selected: no room is known to be open
+  //   1           a link: the hub sends the player into the only room
   //   2 or more   a button that turns into a box for the room code
   // An open code box stays open while rooms come and go, unless the last one closes.
   function updateCard(c, count) {
@@ -64,8 +64,8 @@
     c.status.hidden = !(count > 0);
     c.status.textContent = count > 0 ? plural(count) : '';
 
-    var mode = count === 0 ? 'none' : count > 1 ? 'pick' : 'link';
-    if (c.mode === 'typing' && count !== 0) return;
+    var mode = count > 1 ? 'pick' : count === 1 ? 'link' : 'none';
+    if (c.mode === 'typing' && count > 0) return;
     if (mode === c.mode) return;
     var hadFocus = c.slot.contains(document.activeElement);
     c.mode = mode;
