@@ -58,9 +58,9 @@ games.forEach((g, i) => {
 function checkTags(g, where) {
   const see = 'See Tags in CONTRIBUTING.md.';
   if ('needsTv' in g || 'extraDevices' in g) {
-    fail('games.json', `${where}: "needsTv" and "extraDevices" were replaced by "tags", e.g. ["tv-required", "phone-each"]. ${see}`);
+    fail('games.json', `${where}: "needsTv" and "extraDevices" were replaced by "tags", e.g. ["tv-required", "phones-1"]. ${see}`);
   }
-  if (!Array.isArray(g.tags)) return fail('games.json', `${where}: "tags" must be a list, e.g. ["tv-required", "phone-each"]. ${see}`);
+  if (!Array.isArray(g.tags)) return fail('games.json', `${where}: "tags" must be a list, e.g. ["tv-required", "phones-1"]. ${see}`);
   const seen = new Set();
   const inGroup = {};
   for (const t of g.tags) {
@@ -76,8 +76,8 @@ function checkTags(g, where) {
   };
   for (const group of TAGS.GROUPS.filter((gr) => gr.one)) {
     const have = inGroup[group.id] || [];
-    if (have.length !== 1) {
-      fail('games.json', `${where}: needs exactly one ${group.id} tag: ${choices[group.id]}` +
+    if (have.length > 1 || (group.required && !have.length)) {
+      fail('games.json', `${where}: needs ${group.required ? 'exactly' : 'at most'} one ${group.id} tag: ${choices[group.id]}` +
         (have.length ? ` (it has ${have.map((t) => `"${t}"`).join(', ')})` : ''));
     }
   }

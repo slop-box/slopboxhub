@@ -348,7 +348,7 @@ const hookStatus = async (id) => (await get(`/update-allowed?id=${id}`)).status;
 async function updateTests() {
   BASE = `http://127.0.0.1:${PORT2}`;
   const gamesFile = path.join(dataDir2, 'games.json');
-  fs.writeFileSync(gamesFile, JSON.stringify(['quickpic', 'current', 'broken', 'slow']
+  fs.writeFileSync(gamesFile, JSON.stringify(['scoreboard', 'quickpic', 'current', 'broken', 'slow']
     .map((id) => ({ id, name: id, tags: ['no-tv', 'phone-each'], blurb: 'test' }))));
   HUB2_ENV.GAMES_FILE = gamesFile;
   await startWatchtower();
@@ -357,7 +357,7 @@ async function updateTests() {
   await waitForHub();
 
   await step("rooms: games closed, so the hub can't see any rooms", async () => {
-    assert.deepEqual(await (await get('/rooms')).json(), { quickpic: null, current: null, broken: null, slow: null });
+    assert.deepEqual(await (await get('/rooms')).json(), { scoreboard: null, quickpic: null, current: null, broken: null, slow: null });
     const r = await get('/join?game=quickpic');
     assert.equal(r.status, 302);
     assert.equal(r.headers.get('location'), `https://quickpic.${DOMAIN}/`);
@@ -387,7 +387,7 @@ async function updateTests() {
     await sleep(5100); // past the hub's 5 s cache of the closed answers
     const r = await get('/rooms');
     assert.equal(r.headers.get('cache-control'), 'no-store');
-    assert.deepEqual(await r.json(), { quickpic: 1, current: 2, broken: null, slow: null });
+    assert.deepEqual(await r.json(), { scoreboard: null, quickpic: 1, current: 2, broken: null, slow: null });
   });
 
   await step("rooms: Join Room goes into the only room, or to the game's join screen", async () => {
@@ -491,6 +491,14 @@ async function updateTests() {
     assert.equal(body.state, 'updated');
     const saved = JSON.parse(fs.readFileSync(path.join(dataDir2, 'updates.json'), 'utf8'));
     assert.equal(saved.games.hub.last.kind, 'manual');
+  });
+
+  await step('landing page order: most recently updated first, then the rest in file order, Scoreboard last', async () => {
+    // Scoreboard gets the newest update of all, and still goes last.
+    assert.equal((await deploy('scoreboard')).status, 200);
+    const ids = (await (await get('/games.json')).json()).map((g) => g.id);
+    // slow and quickpic went live through the update lock (slow later); current and broken never did.
+    assert.deepEqual(ids, ['slow', 'quickpic', 'current', 'broken', 'scoreboard']);
   });
 }
 

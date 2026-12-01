@@ -218,7 +218,7 @@ Tags show as chips on the game's card, so people can see at a glance what they n
 | `tv-optional` | TV optional | It has a `/tv` page, but a group can play on phones alone. **Start New Room** opens the TV page, so a phone must also be able to start a room from `/?new=1`. |
 | `no-tv` | No TV | It has no `/tv` page. **Start New Room** opens `/?new=1`. |
 | **Phones: pick one** | | |
-| `phone-each` | 1 phone per player | Every player needs their own phone. |
+| `phone-each` | 1 phone per player | Every player needs their own phone. Most games use this one. |
 | `phones-<n>` | n phones total | The whole group shares a set number of phones, whatever its size, e.g. `phones-1` for one scorekeeper phone. |
 | `phones-<n>-<m>` | n–m phones total | The same, for a range, e.g. `phones-1-2` for one or two scorekeepers. |
 | **Extras: any that apply** | | |
@@ -226,7 +226,7 @@ Tags show as chips on the game's card, so people can see at a glance what they n
 | `beta` | Beta | Playable, but still rough. Drop it once the game is solid. |
 
 - **Count phones only.** The TV has its own tag, and a tablet has its own tag. A game played on a TV with one scorekeeper phone is `["tv-required", "phones-1"]`.
-- **Count what the game needs, not what it allows.** Spectators who can join with a phone don't make a game `phone-each`.
+- **Count what the game needs, not what it allows.** If one scorekeeper phone runs the game, it's `phones-1`, even though spectators can join with their own phones.
 - **Need a tag that isn't here?** Add it to [hub/public/tags.js](hub/public/tags.js) and to this table in the same pull request. That file is the one list: the landing page takes the labels from it, and the Hub checks reject any tag that isn't in it.
 
 Examples from the games already on the hub:

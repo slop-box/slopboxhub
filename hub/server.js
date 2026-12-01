@@ -181,21 +181,30 @@ ${scripts.map((s) => `<script src="${s}"></script>`).join('\n')}
 // ---------- games.json ----------
 
 // Re-read whenever it changes on disk. A broken edit keeps serving the last good copy.
-let games = { mtimeMs: -1, body: '[]', list: [] };
+let games = { mtimeMs: -1, list: [] };
 function loadGames() {
   try {
     const { mtimeMs } = fs.statSync(GAMES_FILE);
     if (mtimeMs !== games.mtimeMs) {
       const list = JSON.parse(fs.readFileSync(GAMES_FILE, 'utf8'));
       if (!Array.isArray(list)) throw new Error('games.json must be a JSON array');
-      games = { mtimeMs, body: JSON.stringify(list), list: list.filter((g) => g && typeof g.id === 'string') };
+      games = { mtimeMs, list: list.filter((g) => g && typeof g.id === 'string') };
     }
   } catch (e) {
     console.error(`Couldn't read ${GAMES_FILE}: ${e.message}. Serving the last good copy.`);
   }
   return games;
 }
-const gamesBody = () => loadGames().body;
+// The landing page's order: the game whose new version went live most recently comes first (its
+// last update through the update lock, as on the admin page). Games with no update recorded follow,
+// in games.json order. ALWAYS_LAST games go at the very end, whatever their updates.
+const ALWAYS_LAST = ['scoreboard'];
+function gamesBody() {
+  const lastUpdate = (g) => { const u = updates.info(g.id).last; return u ? u.at : 0; };
+  const list = loadGames().list.slice().sort((a, b) =>
+    (ALWAYS_LAST.includes(a.id) - ALWAYS_LAST.includes(b.id)) || (lastUpdate(b) - lastUpdate(a))); // sort keeps ties in file order
+  return JSON.stringify(list);
+}
 // Everything /deploy may update: each game in games.json, plus the hub's own image.
 const deployable = (id) => id === 'hub' || loadGames().list.some((g) => g.id === id);
 

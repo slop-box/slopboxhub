@@ -5,10 +5,11 @@
 (function (root) {
   'use strict';
 
-  // Groups in the order their chips show. `one: true` means every game has exactly one tag from it.
+  // Groups in the order their chips show. `one: true` means a game has at most one tag from it,
+  // and `required: true` that it must list one.
   var GROUPS = [
-    { id: 'tv', one: true },
-    { id: 'phones', one: true },
+    { id: 'tv', one: true, required: true },
+    { id: 'phones', one: true, required: true },
     { id: 'extra', one: false },
     { id: 'status', one: false }
   ];
