@@ -20,7 +20,7 @@ Slop Box runs on an Unraid server behind a Cloudflare Tunnel. The hub lives at `
 | [games.json](games.json) | The list of games the landing page shows |
 | [docker-compose.yml](docker-compose.yml) | Every container on the server: Caddy and each game |
 | [proxy/Caddyfile](proxy/Caddyfile) | Routes `<id>.<domain>` to each game's container |
-| [hub/](hub/) | The landing page, the party gate and the update lock (`ghcr.io/slop-box/hub`). Run it locally with `node hub/server.js` and open `http://localhost:8080`. Test it with `node hub/test.js`. |
+| [hub/](hub/) | The landing page with each game's rooms, the party gate and the update lock (`ghcr.io/slop-box/hub`). Run it locally with `node hub/server.js` and open `http://localhost:8080`. Test it with `node hub/test.js`. |
 | [scripts/check-config.js](scripts/check-config.js) | Checks that `games.json`, the compose file and the Caddyfile agree and follow the game contract. It runs on every pull request ([check.yml](.github/workflows/check.yml)). Run it locally with `node scripts/check-config.js` (needs Docker). |
 | [.env.example](.env.example) | The settings and secrets the server's `.env` needs |
 | [PLAN.md](PLAN.md) | The build-out plan, step by step |
@@ -44,6 +44,25 @@ The games are closed until the host opens them. Go to `https://<domain>/admin` a
 - **When the 4 hours end**, devices that joined during them keep working for another hour, so a round in progress can finish. New devices see a "closed" page. That page lets them in on its own as soon as the host opens the games again.
 - **Close now** shuts everyone out right away, including devices still in that extra hour.
 - **`/healthz` on every game skips the gate**, so devs can check that their game is up, and which commit it's running, while games are closed. It only answers health and version.
+
+## Rooms
+
+Every game runs in rooms, each with a 4-letter code (see Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). Each game card on the landing page has two buttons:
+
+- **Start New Room** opens a fresh room: the game's TV page (`/tv?new=1`), or its phone page (`/?new=1`) for a phone-only game.
+- **Join Room** goes into a room that's already open:
+  - **No rooms open:** grayed out.
+  - **One room:** goes straight into it, through the hub's `/join?game=<id>`.
+  - **Several rooms:** turns into a box for the room code from the TV.
+  - **The game didn't answer** (games are closed, it's down, or it doesn't have `/rooms` yet): opens the game's phone page, where players type the code.
+
+Above the buttons, the card says how many rooms are open. It updates every 10 seconds.
+
+The **Open rooms** panel on the admin page lists every open room's code, each linked to that room's phone page.
+
+How it works: every few seconds at most, the hub asks each game's `GET /rooms` through Caddy, with the game's address and a gate pass of its own. So games answer while they're open and during the grace hour, and not when they're closed. The landing page's `/rooms` only gets counts, never codes.
+
+To try it locally, where there's no Caddy, point the hub at a running game: `ROOMS_PROXY=http://localhost:3000 node hub/server.js`. It then asks that one game about every game in `games.json`.
 
 ## Updates
 

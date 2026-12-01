@@ -72,6 +72,8 @@ h1 {
   letter-spacing: 0.01em;
 }
 h1 span { color: var(--accent); margin-left: 0.12em; }
+/* The box logo in front of the wordmark. */
+.logo-mark { width: 1.2em; height: 1.2em; vertical-align: -0.24em; margin-right: 0.18em; }
 
 .tagline { margin: 0.5rem 0 0; color: var(--muted); max-width: 36rem; letter-spacing: 0.2px; }
 
@@ -118,9 +120,55 @@ h1 span { color: var(--accent); margin-left: 0.12em; }
 
 .blurb { margin: 0 0 1rem; color: var(--muted); letter-spacing: 0.2px; }
 
+/* "2 rooms open", with a live dot. Hidden when no rooms are open. */
+.rooms { margin: 0 0 0.6rem; color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.2px; }
+.rooms[hidden] { display: none; }
+.rooms:before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem; height: 0.5rem;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0.4rem var(--accent);
+  vertical-align: 0.08rem;
+}
+
 .actions { margin-top: auto; display: flex; flex-wrap: wrap; }
-.actions .btn { flex: 1 1 8rem; margin: 0.25rem; }
+.actions > .btn, .join-slot { flex: 1 1 8rem; margin: 0.25rem; }
 .actions { margin-left: -0.25rem; margin-right: -0.25rem; margin-bottom: -0.25rem; }
+.join-slot .btn { width: 100%; }
+button.btn { font: inherit; font-weight: 600; cursor: pointer; }
+.btn[disabled], .btn[disabled]:hover {
+  border-color: var(--card-edge);
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* "Join Room" with several rooms open turns into this: a 4-letter code box and Go. */
+.code-form { display: flex; margin: 0; }
+.code-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 4rem;
+  margin: 0 0.4rem 0 0;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--radius);
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  color: var(--heading);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.code-input::placeholder { color: var(--muted); font-weight: 400; letter-spacing: 0.15em; }
+.code-input:focus { outline: 4px solid var(--focus); outline-offset: 3px; }
+.code-form.bad .code-input { border-color: var(--danger); }
+.code-form .btn { flex: 0 0 auto; width: auto; padding-left: 1rem; padding-right: 1rem; }
 
 /* Primary: solid green gradient. Secondary: green outline that fills on hover/focus. */
 .btn {
@@ -238,4 +286,17 @@ footer p { margin: 0.25rem 0; }
 .remote-hint { display: none; }
 @media (min-width: 1200px) and (hover: none), (min-width: 1200px) and (pointer: coarse) {
   .remote-hint { display: block; }
+}
+
+/* Admin page: the open room codes of each game. */
+.rooms-list .codes { margin-top: 0.2rem; }
+.rooms-list .code {
+  display: inline-block;
+  margin: 0 0.4rem 0.3rem 0;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-decoration: none;
 }

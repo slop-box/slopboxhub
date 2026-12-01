@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- Slop Box: an isometric box whose right half is melting like hot plastic. -->
+<!-- Drawn melting on the left, then mirrored so the right side melts. -->
+<g transform="translate(64 0) scale(-1 1)">
+<!-- Puddle under the melting side -->
+<ellipse cx="17" cy="60" rx="11" ry="2.6" fill="#00aa5b"/>
+<!-- Right face: solid, untouched -->
+<path d="M34 28 L58 16 L58 40 L34 52 Z" fill="#00aa5b"/>
+<!-- Left face: sagging edge and drips running down into the puddle -->
+<path fill="#00da75" d="M34 28 L34 52
+  C33 53 32.4 54 32.4 55.6 a2.2 2.2 0 0 1 -4.4 0 C28 53.5 27.6 51.6 26.6 49.4
+  C25.6 50 24.4 52 24.4 55.5 L24.4 58 a3 3 0 0 1 -6 0 L18.4 52 C18.4 48.6 17.6 46.4 16 45
+  C14.6 46 14 47.4 14 49.5 a2.1 2.1 0 0 1 -4.2 0 C9.8 46 10.6 43.6 9.6 40.5
+  C8.4 33.5 11 27 9.2 20.5 C17 22 26 24.6 34 28 Z"/>
+<!-- Top face: left corner slumping down -->
+<path fill="#14ff92" d="M34 4 L58 16 L34 28 C26 24.6 17 22 9.2 20.5 C10 18.4 11.6 16.8 13.4 15.6 C20 12 27 7.4 34 4 Z"/>
+<!-- Violet tape seam across the lid -->
+<path d="M22 10 L46 22" stroke="#605be5" stroke-width="3.2" stroke-linecap="round"/>
+<!-- Glossy highlights on the melted plastic -->
+<path d="M12 26 C11.4 30 12.2 34 11.6 38" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+<circle cx="20.2" cy="56" r="1" fill="#ffffff" fill-opacity="0.55"/>
+<circle cx="29.4" cy="54.8" r="0.7" fill="#ffffff" fill-opacity="0.55"/>
+</g>
+</svg>

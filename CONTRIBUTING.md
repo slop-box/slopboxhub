@@ -99,6 +99,8 @@ To start fresh instead, create an empty repo in the org and push to it.
 | Works behind HTTPS | No hard-coded hosts, ports or `http://`. Build URLs from `location.origin`. WebSockets use `(location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'`. |
 | Join QR codes | Use `PUBLIC_URL` if it's set, otherwise `location.origin`. Never a LAN IP. |
 | Pages | Players start at `/`. A TV page, if the game has one, is at `/tv`. |
+| Rooms | Each game is a room with a 4-letter code, and one server runs several. `GET /rooms` returns `{"rooms":["BKTZ"]}`. `/?room=<code>` opens the phone page for that room, and `/tv?new=1` (or `/?new=1` for a phone-only game) opens a new room straight away. |
+| Leave room | Every screen in a room has a **Leave room** button that goes back to the Slop Box page (the game's address minus its first label). On the TV it closes the room for everyone. |
 | Saved data | Only in `/app/data`. Read the folder from `process.env.DATA_DIR` and default it to `/app/data`. If the game saves anything, the Dockerfile creates `/app/data` owned by the non-root user (the sample below does), and puts no default files in it. |
 | Secrets | From environment variables only, never baked into the image (images are public). |
 | Admin or debug features | Off unless an environment variable turns them on, because the game is on the internet. |
@@ -169,6 +171,7 @@ The shared workflow can also take:
    docker build -t <id> .
    docker run --rm -p 3000:3000 <id>        # then open http://localhost:3000/
    curl -i http://localhost:3000/healthz    # 200
+   curl -s http://localhost:3000/rooms      # {"rooms":[...]}, the codes of open rooms
    docker run --rm <id> id -u               # not 0 (not root)
    docker run --rm <id> node --version      # v18 or newer
    ```
@@ -202,7 +205,7 @@ git switch -c add-<id>
 }
 ```
 - `players` and `extraDevices` show as tags on the landing page, so write them in lowercase (e.g. `"4+"`, `["tablet"]`).
-- If `needsTv` is `true`, the landing page gets a **TV** button that opens `/tv`.
+- The landing page gives every game **Join Room** and **Start New Room** buttons (see Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). If `needsTv` is `true`, **Start New Room** opens `/tv?new=1`, otherwise `/?new=1`.
 
 **`docker-compose.yml`:** add a service next to the other games.
 ```yaml

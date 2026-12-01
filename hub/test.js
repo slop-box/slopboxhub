@@ -2,8 +2,8 @@
 // End-to-end test of the hub. Run: node hub/test.js
 //   Part 1, party gate: starts the hub with tiny timings (open ~2 s, grace 3 s) and plays Caddy's
 //   part by calling /check the way forward_auth does.
-//   Part 2, updates: starts a second hub next to a fake Watchtower, which runs the update hook the
-//   way the real one does, then answers.
+//   Part 2, updates and rooms: starts a second hub next to a fake Watchtower, which runs the update
+//   hook the way the real one does, then answers, and a fake Caddy that answers each game's /rooms.
 
 const { spawn } = require('child_process');
 const http = require('http');
@@ -16,6 +16,7 @@ const { createGate } = require('./gate');
 const PORT = 8798;
 const PORT2 = 8799;
 const WATCHTOWER_PORT = 8797;
+const CADDY_PORT = 8796;
 let BASE = `http://127.0.0.1:${PORT}`;
 const DOMAIN = 'example.com';
 const ORIGIN = `https://${DOMAIN}`;
@@ -72,7 +73,10 @@ async function step(name, fn) {
 
 function startHub(port, env) {
   const proc = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
-    env: Object.assign({}, process.env, { PORT: String(port), SLOPBOX_DOMAIN: DOMAIN, SLOPBOX_GATE_SECRET: 'test-secret' }, env),
+    env: Object.assign({}, process.env, {
+      PORT: String(port), SLOPBOX_DOMAIN: DOMAIN, SLOPBOX_GATE_SECRET: 'test-secret',
+      ROOMS_PROXY: 'http://127.0.0.1:9', // nothing listens there, so room lookups fail fast
+    }, env),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const hub = { proc, log: '' };
@@ -89,6 +93,7 @@ async function waitForHub() {
 
 const hubs = [];
 let watchtower = null;
+let caddy = null;
 async function main() {
   try {
     await adminExpiryTest();
@@ -102,6 +107,7 @@ async function main() {
   } finally {
     for (const h of hubs) h.proc.kill();
     if (watchtower) watchtower.close();
+    if (caddy) caddy.close();
     for (const d of [dataDir, dataDir2]) fs.rmSync(d, { recursive: true, force: true });
   }
 }
@@ -132,6 +138,17 @@ async function gateTests() {
       assert.equal((await get('/')).status, 200);
       assert.ok(Array.isArray(await (await get('/games.json')).json()));
       assert.equal((await (await get('/status')).json()).phase, 'closed');
+    });
+
+    await step('icons and the web app manifest load, with the right types', async () => {
+      const types = { '/icon.svg': 'image/svg+xml', '/favicon.ico': 'image/x-icon', '/apple-touch-icon.png': 'image/png', '/manifest.webmanifest': 'application/manifest+json' };
+      for (const [p, type] of Object.entries(types)) {
+        const r = await get(p);
+        assert.equal(r.status, 200, p);
+        assert.equal(r.headers.get('content-type'), type, p);
+      }
+      const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'manifest.webmanifest'), 'utf8'));
+      for (const icon of manifest.icons) assert.equal((await get(icon.src)).status, 200, icon.src);
     });
 
     await step('closed: a page load goes to the closed page, with the way back', async () => {
@@ -178,6 +195,12 @@ async function gateTests() {
       const raw = p.headers.getSetCookie().find((c) => c.startsWith('slopbox_pass='));
       assert.match(raw, new RegExp(`Domain=${DOMAIN.replace('.', '\\.')}`));
       assert.match(raw, /Secure/);
+    });
+
+    await step('open: a scanned join QR code keeps its room code through /pass', async () => {
+      const to = new URL((await check('/?room=BKTZ')).headers.get('location'));
+      const p = await get(to.pathname + to.search);
+      assert.equal(p.headers.get('location'), `https://quickpic.${DOMAIN}/?room=BKTZ`);
     });
 
     await step('open: requests with a pass go through', async () => {
@@ -283,10 +306,28 @@ function startWatchtower() {
   return new Promise((r) => watchtower.listen(WATCHTOWER_PORT, '127.0.0.1', r));
 }
 
+// Fake Caddy for room lookups. Like the real gate, it refuses requests without a slopbox_pass
+// cookie, then answers as the game named in the Host header:
+//   quickpic  one room       current  two rooms, plus junk the hub must drop
+//   broken    a server error slow     doesn't have /rooms yet
+function startCaddy() {
+  const ROOMS = { quickpic: ['ABCD'], current: ['BCDF', 'ghjk', 'NOPE5', 42] };
+  caddy = http.createServer((req, res) => {
+    const id = String(req.headers.host).split('.')[0];
+    if (req.url !== '/rooms' || !/slopbox_pass=/.test(req.headers.cookie || '')) { res.writeHead(403); return res.end(); }
+    if (id === 'broken') { res.writeHead(500); return res.end('boom'); }
+    if (!ROOMS[id]) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ rooms: ROOMS[id] }));
+  });
+  return new Promise((r) => caddy.listen(CADDY_PORT, '127.0.0.1', r));
+}
+
 const HUB2_ENV = {
   SLOPBOX_ADMIN_PASSWORD: PASSWORD, DATA_DIR: dataDir2,
   SLOPBOX_DEPLOY_TOKEN: DEPLOY_TOKEN, WATCHTOWER_API_TOKEN: WATCHTOWER_TOKEN,
   WATCHTOWER_URL: `http://127.0.0.1:${WATCHTOWER_PORT}`, DEPLOY_WAIT_SECONDS: '1',
+  ROOMS_PROXY: `http://127.0.0.1:${CADDY_PORT}`,
 };
 
 // Each call comes from its own IP, so the rate limit only trips where a test means it to.
@@ -302,8 +343,16 @@ async function updateTests() {
     .map((id) => ({ id, name: id, needsTv: false, blurb: 'test' }))));
   HUB2_ENV.GAMES_FILE = gamesFile;
   await startWatchtower();
+  await startCaddy();
   currentHub = startHub(PORT2, HUB2_ENV);
   await waitForHub();
+
+  await step("rooms: games closed, so the hub can't see any rooms", async () => {
+    assert.deepEqual(await (await get('/rooms')).json(), { quickpic: null, current: null, broken: null, slow: null });
+    const r = await get('/join?game=quickpic');
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get('location'), `https://quickpic.${DOMAIN}/`);
+  });
 
   await step('update lock: games closed, so a scheduled update goes through', async () => {
     assert.equal(await hookStatus('quickpic'), 200);
@@ -323,6 +372,34 @@ async function updateTests() {
     const page = await (await get('/admin', { Cookie: admin })).text();
     assert.match(page, /Skipped 2 times while games were open/);
     assert.match(page, /Last update: <time data-when="\d+"><\/time>, scheduled/);
+  });
+
+  await step('rooms: games open, so the landing page gets counts (never codes)', async () => {
+    await sleep(5100); // past the hub's 5 s cache of the closed answers
+    const r = await get('/rooms');
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await r.json(), { quickpic: 1, current: 2, broken: null, slow: null });
+  });
+
+  await step("rooms: Join Room goes into the only room, or to the game's join screen", async () => {
+    const loc = async (q) => (await get(`/join?${q}`)).headers.get('location');
+    assert.equal(await loc('game=quickpic'), `https://quickpic.${DOMAIN}/?room=ABCD`);
+    assert.equal(await loc('game=current'), `https://current.${DOMAIN}/`);
+    assert.equal(await loc('game=slow'), `https://slow.${DOMAIN}/`);
+    assert.equal(await loc('game=current&room=ghjk'), `https://current.${DOMAIN}/?room=GHJK`);
+    assert.equal(await loc('game=current&room=%3Cx%3E'), `https://current.${DOMAIN}/`);
+    assert.equal(await loc('game=not-a-game'), '/');
+    assert.equal(await loc('game=..%2Fevil.com'), '/');
+  });
+
+  await step('rooms: the admin page lists every open room code', async () => {
+    const page = await (await get('/admin', { Cookie: admin })).text();
+    assert.match(page, /Open rooms/);
+    assert.match(page, /3 rooms are open/);
+    assert.ok(page.includes('href="https://quickpic.example.com/?room=ABCD">ABCD<'));
+    assert.match(page, />BCDF<\/a> <a [^>]*>GHJK</);
+    assert.ok(page.includes('<strong>broken</strong><span class="muted">Didn’t answer'));
+    assert.doesNotMatch(page, /NOPE5/);
   });
 
   await step('deploy: refuses a missing or wrong token, and unknown games', async () => {

@@ -41,7 +41,33 @@ Every Slop Box game follows these rules. They let the hub run, route, gate and u
 11. **Root paths are fine** (`/style.css`, `/ws`). Each game has its own subdomain, so it owns every path.
 12. **Admin and debug features stay behind an environment variable** (like QuickPic's `ADMIN_PASSWORD`), because the game is reachable from the internet while games are open.
 
+## Rooms
+
+Each game card on the Slop Box page has two buttons, **Join Room** and **Start New Room**, and shows how many rooms the game has open. The host's admin page lists every open room code. These rules make that work. The [game template](https://github.com/slop-box/game-template) already follows them.
+
+13. **Every game runs in rooms.** A room is one separate game with a 4-letter code (`A`–`Z`), and one server runs several rooms at once. The device that starts the game creates the room: the TV, or a phone in a phone-only game. A room closes when that device leaves it with **Leave room**, or a while after it goes away.
+14. **`GET /rooms` lists the open rooms**, as `{"rooms":["BKTZ","QWRP"]}`, with `Cache-Control: no-store`.
+    - It answers through the party gate like any other request, so it only answers while games are open. The hub asks it through Caddy with its own gate pass, every few seconds at most.
+    - The Slop Box page only ever shows how many rooms are open. Only the host's admin page shows the codes.
+15. **The game's addresses take these parameters:**
+
+    | Address | What it does | Used by |
+    |---|---|---|
+    | `/?room=<code>` | The phone page for that room, with no code to type. A phone that remembers its player name joins straight away; otherwise it asks only for the name, with a way to pick a different room. Codes ignore case. | **Join Room**, and the TV's join QR code |
+    | `/tv?new=1` | The TV page opens a new room straight away, skipping any title screen. | **Start New Room** (TV games) |
+    | `/?new=1` | The phone page starts a new room (phone-only games). | **Start New Room** (`"needsTv": false`) |
+
+    The TV's join QR code links to `/?room=<code>`, so scanning it puts the phone in that room. The party gate keeps the code when it sends a new phone through `/pass`.
+
+    Drop `new=1` from the address once the room is open (`history.replaceState`), so a reload goes back to that room instead of opening another one.
+16. **Every screen in a room has a Leave room button.** It leaves the room and goes back to the Slop Box page. On the device that created the room, it closes the room for everyone in it. Phones and other screens only leave.
+    - The Slop Box page is the game's own address minus its first label: `https://<id>.<domain>` goes to `https://<domain>/`. Work it out from `location`, never hard-code it.
+    - Running on its own (`localhost`, or an IP address on the home network) there's no Slop Box page, so go to the game's own start page instead.
+    - Closing a room should need a secret that only the creating device has (the template's `host`), so a player can't close someone else's room.
+
+A game that doesn't answer `/rooms` yet still works: its card shows no count, and **Join Room** just opens the game's phone page.
+
 ## Development
 
-13. **Runs on its own with `npm start`.** Nobody should need the hub, Docker or the server to work on a game.
-14. **Pushing to `main` publishes the image.** The server picks it up on Watchtower's next scheduled run, unless games are open. (**Deploy now**, for testing on the server right away, isn't turned on yet.)
+17. **Runs on its own with `npm start`.** Nobody should need the hub, Docker or the server to work on a game.
+18. **Pushing to `main` publishes the image.** The server picks it up on Watchtower's next scheduled run, unless games are open. (**Deploy now**, for testing on the server right away, isn't turned on yet.)

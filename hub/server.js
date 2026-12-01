@@ -8,6 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { createGate } = require('./gate');
 const { createUpdates } = require('./updates');
+const { createRooms, CODE_RE } = require('./rooms');
 
 const PORT = Number(process.env.PORT) || 8080;
 const DOMAIN = (process.env.SLOPBOX_DOMAIN || '').trim().toLowerCase();
@@ -44,6 +45,18 @@ const updates = createUpdates({
   watchtowerUrl: WATCHTOWER_URL,
   watchtowerToken: WATCHTOWER_TOKEN,
 });
+// Rooms. The hub asks each game for its open rooms through Caddy (so the party gate applies), with
+// Host: <id>.<domain>. Locally there's no Caddy: set ROOMS_PROXY to a game's address to try it out.
+const ROOMS_PROXY = (process.env.ROOMS_PROXY || (DOMAIN ? 'http://caddy:80' : '')).replace(/\/+$/, '');
+const rooms = createRooms({
+  proxy: ROOMS_PROXY,
+  hostFor: (id) => `${id}.${DOMAIN || 'localhost'}`,
+  // The hub's own pass, so it can see rooms in the grace period too. Closed games still refuse it.
+  cookie: () => (gate.phase() === 'closed' ? '' : `slopbox_pass=${encodeURIComponent(gate.newPass())}`),
+});
+// Each game lives at <scheme>://<id>.<hub host>.
+const gameOrigin = (id) => ORIGIN.replace('://', `://${id}.`);
+
 if (!DEPLOY_TOKEN || !WATCHTOWER_TOKEN) {
   console.warn('SLOPBOX_DEPLOY_TOKEN or WATCHTOWER_API_TOKEN is not set: manual deploys are off. The update lock still works.');
 }
@@ -56,6 +69,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
 };
 
 // ---------- helpers ----------
@@ -141,12 +155,15 @@ function page(title, body, scripts = []) {
 <meta name="theme-color" content="#181b21">
 <meta name="robots" content="noindex">
 <title>${esc(title)}</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main class="narrow">
-  <header><a class="logo-link" href="/"><h1>Slop<span>Box</span></h1></a></header>
+  <header><a class="logo-link" href="/"><h1><img class="logo-mark" src="/icon.svg" alt="" width="64" height="64">Slop<span>Box</span></h1></a></header>
 ${body}
 </main>
 ${scripts.map((s) => `<script src="${s}"></script>`).join('\n')}
@@ -247,7 +264,8 @@ function adminPage(req, res, url) {
       ? `New players can’t join. Devices already playing can finish until <time data-ts="${ts(s.graceUntil)}"></time>.`
       : 'Nobody can reach the games.';
   const btn = (action, text, cls = '') => `<form method="post" action="/admin/${action}"><button class="btn ${cls}" type="submit">${text}</button></form>`;
-  send(res, 200, TYPES['.html'], page('Slop Box host', `
+  const list = loadGames().list;
+  Promise.all(list.map((g) => rooms.codes(g.id))).then((codes) => send(res, 200, TYPES['.html'], page('Slop Box host', `
   <section class="panel">
     <p class="status status-${s.phase}">${label}</p>
     <p>${detail}</p>
@@ -257,8 +275,33 @@ function adminPage(req, res, url) {
     </div>
     <p class="muted">Close now also stops games already in progress.</p>
   </section>
+${roomsPanel(s.phase, list, codes)}
 ${updatesPanel(btn)}
-  <div class="muted links"><a class="text-link" href="/">Back to the games</a> · <form class="inline" method="post" action="/admin/logout"><button class="link-button" type="submit">Log out</button></form></div>`, ['/status.js']));
+  <div class="muted links"><a class="text-link" href="/">Back to the games</a> · <form class="inline" method="post" action="/admin/logout"><button class="link-button" type="submit">Log out</button></form></div>`, ['/status.js'])));
+}
+
+// Admin page: every open room in every game, with its code. Each code links to the game's join
+// screen for that room. Only the host sees codes; the landing page only gets counts.
+function roomsPanel(phase, list, codes) {
+  const total = codes.reduce((n, c) => n + (c ? c.length : 0), 0);
+  const rows = list.map((g, i) => {
+    const c = codes[i];
+    const body = c === null
+      ? '<span class="muted">Didn’t answer</span>'
+      : c.length
+        ? `<span class="codes">${c.map((code) => `<a class="code text-link" href="${esc(gameOrigin(g.id))}/?room=${code}">${code}</a>`).join(' ')}</span>`
+        : '<span class="muted">No rooms open</span>';
+    return `<li><strong>${esc(g.name || g.id)}</strong>${body}</li>`;
+  });
+  const note = phase === 'closed'
+    ? '<p class="muted">Games are closed, so the hub can’t ask them for rooms.</p>'
+    : !ROOMS_PROXY ? '<p class="muted">Room lookups are off: ROOMS_PROXY isn’t set (see the hub’s README).</p>'
+      : `<p>${total === 1 ? '1 room is' : `${total} rooms are`} open. Refresh to update.</p>`;
+  return `  <section class="panel">
+    <h2>Open rooms</h2>
+    ${note}
+    <ul class="updates rooms-list">${rows.join('')}</ul>
+  </section>`;
 }
 
 // Admin page: each game's last update, skipped scheduled updates, its latest manual deploy, and the
@@ -384,6 +427,27 @@ function deployRoute(req, res, url) {
   });
 }
 
+// ---------- room routes ----------
+
+// GET /rooms: how many rooms each game has open, e.g. {"quickpic":2,"bank":0,"scoreboard":null}.
+// null means the game didn't say (games are closed, it's down, or it doesn't answer /rooms yet).
+function roomCounts(req, res) {
+  rooms.counts(loadGames().list.map((g) => g.id)).then((counts) =>
+    send(res, 200, TYPES['.json'], JSON.stringify(counts), { 'Cache-Control': 'no-store' }));
+}
+
+// GET /join?game=<id>: "Join Room" when the game has exactly one room open sends the player
+// straight into it. Otherwise (no rooms, several, or the game didn't answer) it goes to the game's
+// own join screen. With &room=<code> it goes to that room, so a typed code works the same way.
+function joinRoom(req, res, url) {
+  const id = url.searchParams.get('game') || '';
+  if (!ID_RE.test(id) || !loadGames().list.some((g) => g.id === id)) return redirect(res, '/');
+  const typed = (url.searchParams.get('room') || '').trim().toUpperCase();
+  if (CODE_RE.test(typed)) return redirect(res, `${gameOrigin(id)}/?room=${typed}`);
+  rooms.codes(id).then((codes) =>
+    redirect(res, codes && codes.length === 1 ? `${gameOrigin(id)}/?room=${codes[0]}` : `${gameOrigin(id)}/`));
+}
+
 // ---------- static files ----------
 
 function serveStatic(res, pathname) {
@@ -415,6 +479,8 @@ const server = http.createServer((req, res) => {
   if (p === '/closed') return closedPage(req, res, url);
   if (p === '/admin') return adminPage(req, res, url);
   if (p === '/games.json') return send(res, 200, TYPES['.json'], gamesBody());
+  if (p === '/rooms') return roomCounts(req, res);
+  if (p === '/join') return joinRoom(req, res, url);
 
   let decoded;
   try { decoded = decodeURIComponent(p); } catch { return send(res, 400, 'text/plain', 'Bad request'); }
@@ -424,6 +490,7 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   gamesBody();
   console.log(`Slop Box hub on :${PORT} for ${ORIGIN} (games from ${GAMES_FILE}); games are ${gate.phase()}`);
+  if (!ROOMS_PROXY) console.log('ROOMS_PROXY isn\'t set, so room counts are off and "Join Room" just opens each game.');
 });
 
 // Node as PID 1 ignores SIGTERM by default, which makes `docker stop` wait 10 s.

@@ -28,24 +28,125 @@
 
     if (game.blurb) li.appendChild(el('p', { 'class': 'blurb' }, game.blurb));
 
+    // Rooms (GAME_CONTRACT.md): "Start New Room" opens a fresh room on the device the game starts
+    // rooms from (the TV, or a phone for phone-only games). "Join Room" goes into an open one.
+    var c = { id: game.id, mode: null, count: null };
+    c.status = el('p', { 'class': 'rooms', hidden: '' });
+    li.appendChild(c.status);
+
     var actions = el('div', { 'class': 'actions' });
-    if (game.needsTv) {
-      actions.appendChild(el('a', { 'class': 'btn', href: gameUrl(game.id, '/tv') }, 'Open on TV'));
-      actions.appendChild(el('a', { 'class': 'btn secondary', href: gameUrl(game.id, '/') }, 'Join with phone'));
-    } else {
-      actions.appendChild(el('a', { 'class': 'btn', href: gameUrl(game.id, '/') }, 'Play'));
-    }
+    c.slot = el('div', { 'class': 'join-slot' });
+    actions.appendChild(c.slot);
+    actions.appendChild(el('a', { 'class': 'btn', href: gameUrl(game.id, game.needsTv ? '/tv?new=1' : '/?new=1') }, 'Start New Room'));
     li.appendChild(actions);
+
+    cards.push(c);
+    updateCard(c, null);
     return li;
   }
 
+  // ---------- rooms ----------
+
+  var cards = [];
+  var plural = function (n) { return n + (n === 1 ? ' room' : ' rooms') + ' open'; };
+
+  // Puts the right "Join Room" control in the card for `count` open rooms (null: the game didn't say):
+  //   0           grayed-out button
+  //   1 or null   a link: the hub sends the player into the only room, or to the game's join screen
+  //   2 or more   a button that turns into a box for the room code
+  // An open code box stays open while rooms come and go, unless the last one closes.
+  function updateCard(c, count) {
+    c.count = count;
+    c.status.hidden = !(count > 0);
+    c.status.textContent = count > 0 ? plural(count) : '';
+
+    var mode = count === 0 ? 'none' : count > 1 ? 'pick' : 'link';
+    if (c.mode === 'typing' && count !== 0) return;
+    if (mode === c.mode) return;
+    var hadFocus = c.slot.contains(document.activeElement);
+    c.mode = mode;
+    c.slot.textContent = '';
+
+    var btn;
+    if (mode === 'none') {
+      btn = el('button', { 'class': 'btn secondary', type: 'button', disabled: '', title: 'No rooms are open yet' }, 'Join Room');
+    } else if (mode === 'link') {
+      btn = el('a', { 'class': 'btn secondary', href: '/join?game=' + encodeURIComponent(c.id) }, 'Join Room');
+    } else {
+      btn = el('button', { 'class': 'btn secondary', type: 'button' }, 'Join Room');
+      btn.addEventListener('click', function () { showCodeBox(c); });
+    }
+    c.slot.appendChild(btn);
+    if (hadFocus && mode !== 'none') btn.focus();
+  }
+
+  function showCodeBox(c) {
+    c.mode = 'typing';
+    c.slot.textContent = '';
+    var form = el('form', { 'class': 'code-form', novalidate: '' });
+    var input = el('input', {
+      'class': 'code-input', type: 'text', maxlength: '4', placeholder: 'CODE', 'aria-label': 'Room code',
+      autocomplete: 'off', autocorrect: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'go',
+    });
+    var go = el('button', { 'class': 'btn', type: 'submit' }, 'Go');
+    form.appendChild(input);
+    form.appendChild(go);
+    c.slot.appendChild(form);
+
+    input.addEventListener('input', function () {
+      var v = input.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+      if (v !== input.value) input.value = v;
+      form.className = 'code-form';
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' && e.keyCode !== 27) return;
+      e.preventDefault();
+      closeCodeBox(c);
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!/^[A-Z]{4}$/.test(input.value)) {
+        form.className = 'code-form bad';
+        input.focus();
+        return;
+      }
+      location.href = gameUrl(c.id, '/?room=' + input.value);
+    });
+    input.focus();
+  }
+
+  function closeCodeBox(c) {
+    c.mode = null;
+    var count = c.count;
+    updateCard(c, count);
+    var btn = c.slot.querySelector('.btn');
+    if (btn && !btn.disabled) btn.focus();
+  }
+
+  function loadRooms() {
+    if (!cards.length || document.hidden) return;
+    fetch('/rooms', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (counts) {
+        cards.forEach(function (c) {
+          var n = counts[c.id];
+          updateCard(c, typeof n === 'number' ? n : null);
+        });
+      })
+      .catch(function () { /* keep what's shown; try again next time */ });
+  }
+  setInterval(loadRooms, 10000);
+  document.addEventListener('visibilitychange', loadRooms);
+
   function show(games) {
     list.textContent = '';
+    cards = [];
     if (!games.length) {
       list.appendChild(el('li', { 'class': 'note' }, 'No games yet.'));
       return;
     }
     games.forEach(function (g) { list.appendChild(card(g)); });
+    loadRooms();
   }
 
   fetch('/games.json', { cache: 'no-cache' })
@@ -100,7 +201,9 @@
   document.addEventListener('keydown', function (e) {
     var dir = DIRS[e.keyCode || KEYS[e.key]];
     if (!dir) return;
-    var items = Array.prototype.slice.call(document.querySelectorAll('.btn, .text-link'));
+    // In the room code box, left and right move the cursor; up and down still leave it.
+    if (dir[0] && document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    var items = Array.prototype.slice.call(document.querySelectorAll('.btn:not([disabled]), .text-link, .code-input'));
     if (!items.length) return;
     e.preventDefault();
 

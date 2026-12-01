@@ -1,1 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="6" y="14" width="52" height="40" rx="6" fill="#00da75"/><path d="M6 24h52" stroke="#1f2229" stroke-width="4"/><circle cx="22" cy="38" r="5" fill="#1f2229"/><circle cx="42" cy="38" r="5" fill="#1f2229"/><path d="M14 14c4-6 8-6 12 0s8 6 12 0 8-6 12 0" stroke="#605be5" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- Slop Box: an open isometric box, back flap up, front flap folded forward,
+with violet slop heaped inside and dripping over the rim into puddles on the floor.
+Puddles are drawn in floor units; matrix(1 0.5 1 -0.5 28 60) lays them on the isometric floor. -->
+<defs>
+<clipPath id="rf">
+<path d="M28 42 L48 32 L48 50 L28 60 Z"/>
+</clipPath>
+</defs>
+<g transform="translate(1.8 -3.1)">
+<g transform="matrix(1 0.5 1 -0.5 28 60)">
+<path fill="#3a35a8" transform="translate(0.6 0.6)" d="M-13 -1.5 C-14.5 -4 -12.6 -6.8 -9.6 -6.6 C-8 -8.6 -4.6 -8.4 -3.6 -6 C-1.4 -5.6 -0.6 -3.2 -2 -1.6 L-2 0.5 L-12.6 0.5 Z"/>
+<path fill="#4a45d2" d="M-13 -1.5 C-14.5 -4 -12.6 -6.8 -9.6 -6.6 C-8 -8.6 -4.6 -8.4 -3.6 -6 C-1.4 -5.6 -0.6 -3.2 -2 -1.6 L-2 0.5 L-12.6 0.5 Z"/>
+<path d="M-11 -4 C-9.6 -5.4 -7.6 -5.6 -6 -5" stroke="#fff" stroke-opacity="0.35" stroke-width="0.6" fill="none" stroke-linecap="round"/>
+</g>
+<g transform="matrix(1,0.5,1,-0.5,24.368044,56.89697)">
+<path fill="#3a35a8" transform="translate(0.6,0.6)" d="m 8.6,8.6 c 1.8,-1.8 5,-1.2 5.4,1 1.4,1.4 0.6,4.2 -1.6,4.2 C 10.6,15 8,14 8.2,12 6.8,11.2 7.2,9.2 8.6,8.6 Z"/>
+<path fill="#4a45d2" d="m 8.6,8.6 c 1.8,-1.8 5,-1.2 5.4,1 1.4,1.4 0.6,4.2 -1.6,4.2 C 10.6,15 8,14 8.2,12 6.8,11.2 7.2,9.2 8.6,8.6 Z"/>
+</g>
+<path d="M8 32 L28 22 L22 8.6 L2 18.6 Z" fill="#14ff92"/>
+<path d="M8 32 L28 42 L28 60 L8 50 Z" fill="#009952"/>
+<path d="M28 42 L48 32 L48 50 L28 60 Z" fill="#00c46a"/>
+<g clip-path="url(#rf)">
+<path transform="translate(-1 3)" fill="#000" fill-opacity="0.28" d="M28 42 L48 32 L58.4 43.2 L38.4 53.2 Z"/>
+</g>
+<path d="m 7.9903581,31.873278 19.9999999,-10 v 18 l -19.9999999,10 z" fill="#0a7a4a"/>
+<path d="m 27.990358,21.873278 20,10 v 18 l -20,-10 z" fill="#075236"/>
+<path d="M28 42 L48 32 L58.4 43.2 L38.4 53.2 Z" fill="#14ff92"/>
+<path fill="#605be5" d="M7.4 32.3 C8 28.8 12.6 26.6 17.6 26 C21 23.8 26.6 23.2 30.6 24.4 C35.8 24.2 42 26 45.2 28.8 C47.6 30 48.8 31.2 48.6 32.3 L28 42.7 Z"/>
+<path fill="#4a45d2" fill-opacity="0.5" d="M7.6 31.4 C14 34.6 21 37 28 37.4 C35 37 42 34.6 48.4 31.4 L48.6 32.3 L28 42.7 L7.4 32.3 Z"/>
+<path d="M14 29.2 C17.6 27.2 22 26.4 26 26.6" stroke="#fff" stroke-opacity="0.5" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<ellipse cx="36.599998" cy="28.4" fill="#8f8bff" rx="2.7752066" ry="1.4"/>
+<ellipse cx="36.099998" cy="27.9" fill="#ffffff" fill-opacity="0.55" rx="1.0141873" ry="0.44999999"/>
+<path fill="#4a45d2" d="M 9.4647383,33.263636 C 10.531405,34.263636 11.1,34.466667 11.1,36.2 v 4.4 c -0.2,0.666667 -0.3,1.2 -0.3,1.6 0.426873,1.720976 2.873127,1.720976 3.3,0 0,-0.4 -0.133333,-0.933333 -0.4,-1.6 v -3.1 c 0,-1.733333 0.145455,-1.471625 1.212121,-1.471625 z"/>
+<circle cx="11.9" cy="42.2" r="0.5" fill="#fff" fill-opacity="0.55"/>
+<path fill="#4a45d2" d="M 16.453168,36.828375 C 17.308264,38.956749 18.3,38.066667 18.3,39.8 v 13.4 c -0.2,0.666667 -0.3,1.2 -0.3,1.6 0.487217,2.192638 3.612783,2.192638 4.1,0 0,-0.4 -0.133333,-0.933333 -0.4,-1.6 V 41.5 c 0,-1.733333 0.0044,-1.542149 1.071074,-1.542149 z"/>
+<circle cx="19.4" cy="54.8" r="0.6" fill="#fff" fill-opacity="0.55"/>
+<path fill="#605be5" d="M 35.847383,36.136364 C 36.71405,36.20303 41.033333,41.066667 48.1,48.4 v 1.8 c -0.266667,0.666667 -0.4,1.2 -0.4,1.6 0,2.533332 3.8,2.533332 3.8,0 0,-0.4 -0.133333,-0.933333 -0.4,-1.6 V 46.8 C 44.3,39.2 41.192287,34.857025 42.058953,34.123691 Z"/>
+<circle cx="49" cy="51.8" r="0.6" fill="#fff" fill-opacity="0.55"/>
+</g>
+</svg>
