@@ -139,6 +139,10 @@ h1 span { color: var(--accent); margin-left: 0.12em; }
 .actions > .btn, .join-slot { flex: 1 1 8rem; margin: 0.25rem; }
 .actions { margin-left: -0.25rem; margin-right: -0.25rem; margin-bottom: -0.25rem; }
 .join-slot .btn { width: 100%; }
+/* Labels stay on one line. One too long for its button shrinks to fit (fitLabels in app.js) rather
+   than wrapping, and the button keeps its size: the button's own font size still sets the line height. */
+.actions > .btn, .join-slot { min-width: 0; }
+.actions .btn { white-space: nowrap; overflow: hidden; }
 button.btn { font: inherit; font-weight: 600; cursor: pointer; }
 .btn[disabled], .btn[disabled]:hover {
   border-color: var(--card-edge);

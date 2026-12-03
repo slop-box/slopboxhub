@@ -16,6 +16,39 @@
     return node;
   }
 
+  // A card button's label, in a span that fitLabels can shrink.
+  function labeled(node, text) {
+    node.appendChild(el('span', { 'class': 'fit' }, text));
+    return node;
+  }
+
+  // Shrinks the labels in a card's buttons when one doesn't fit on a single line, so the buttons keep
+  // their size instead of growing a second line. Every label in the card gets the same size.
+  var MIN_SCALE = 0.6;
+  function fitLabels(c) {
+    var labels = Array.prototype.slice.call(c.actions.querySelectorAll('.fit'));
+    labels.forEach(function (l) { l.style.fontSize = ''; });
+    var tooWide = function () {
+      return labels.some(function (l) {
+        var btn = l.parentNode, cs = getComputedStyle(btn);
+        var room = btn.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return room > 0 && l.getBoundingClientRect().width > room;
+      });
+    };
+    var scale = 1;
+    while (scale > MIN_SCALE && tooWide()) {
+      scale = Math.max(MIN_SCALE, scale - 0.04);
+      labels.forEach(function (l) { l.style.fontSize = Math.round(scale * 100) + '%'; });
+    }
+  }
+  function fitAll() { cards.forEach(fitLabels); }
+  var fitQueued = false;
+  window.addEventListener('resize', function () {
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(function () { fitQueued = false; fitAll(); });
+  });
+
   function card(game) {
     var li = el('li', { 'class': 'card' });
     li.appendChild(el('h2', null, game.name || game.id));
@@ -41,8 +74,9 @@
     var actions = el('div', { 'class': 'actions' });
     c.slot = el('div', { 'class': 'join-slot' });
     actions.appendChild(c.slot);
-    actions.appendChild(el('a', { 'class': 'btn', href: gameUrl(game.id, SlopBoxTags.startsOnTv(tags) ? '/tv?new=1' : '/?new=1') }, 'Start New Room'));
+    actions.appendChild(labeled(el('a', { 'class': 'btn', href: gameUrl(game.id, SlopBoxTags.startsOnTv(tags) ? '/tv?new=1' : '/?new=1') }), 'Start New Room'));
     li.appendChild(actions);
+    c.actions = actions;
 
     cards.push(c);
     updateCard(c, null);
@@ -73,14 +107,15 @@
 
     var btn;
     if (mode === 'none') {
-      btn = el('button', { 'class': 'btn secondary', type: 'button', disabled: '', title: 'No rooms are open yet' }, 'Join Room');
+      btn = labeled(el('button', { 'class': 'btn secondary', type: 'button', disabled: '', title: 'No rooms are open yet' }), 'Join Room');
     } else if (mode === 'link') {
-      btn = el('a', { 'class': 'btn secondary', href: '/join?game=' + encodeURIComponent(c.id) }, 'Join Room');
+      btn = labeled(el('a', { 'class': 'btn secondary', href: '/join?game=' + encodeURIComponent(c.id) }), 'Join Room');
     } else {
-      btn = el('button', { 'class': 'btn secondary', type: 'button' }, 'Join Room');
+      btn = labeled(el('button', { 'class': 'btn secondary', type: 'button' }), 'Join Room');
       btn.addEventListener('click', function () { showCodeBox(c); });
     }
     c.slot.appendChild(btn);
+    fitLabels(c);
     if (hadFocus && mode !== 'none') btn.focus();
   }
 
@@ -150,6 +185,7 @@
       return;
     }
     games.forEach(function (g) { list.appendChild(card(g)); });
+    fitAll();
     loadRooms();
   }
 
