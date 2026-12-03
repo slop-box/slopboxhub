@@ -38,7 +38,7 @@ phone / TV ──HTTPS──▶ Cloudflare Tunnel ──▶ Caddy ──▶ <id>
 
 ## Opening the games for a party
 
-The games are closed until the host opens them. Go to `https://<domain>/admin` and log in with `SLOPBOX_ADMIN_PASSWORD`. That opens every game for 4 hours. The admin page has **Extend 1 hour** and **Close now**.
+The games are closed until the host opens them. Go to `https://<domain>/admin` (or click the Slop Box title on the landing page) and log in with `SLOPBOX_ADMIN_PASSWORD`. That opens every game for 4 hours. The admin page has **Extend 1 hour** and **Close now**.
 
 - **Guests** never log in. Scanning a game's QR code just works while games are open.
 - **When the 4 hours end**, devices that joined during them keep working for another hour, so a round in progress can finish. New devices see a "closed" page. That page lets them in on its own as soon as the host opens the games again.
@@ -58,7 +58,7 @@ Every game runs in rooms, each with a 4-letter code (see Rooms in [GAME_CONTRACT
 
 Above the buttons, the card says how many rooms are open. It updates every 10 seconds.
 
-The **Open rooms** panel on the admin page lists every open room's code, each linked to that room's phone page.
+The **Open rooms** panel on the admin page lists every open room's code, each linked to that room's phone page. Next to each code, **Close** ends that room for everyone in it: the hub sends the game `POST /rooms/<code>/close` with `SLOPBOX_ROOMS_TOKEN` (set it in `.env`; without it the Close buttons are hidden). A game that doesn't have that endpoint yet says it didn't close the room.
 
 How it works: every few seconds at most, the hub asks each game's `GET /rooms` through Caddy, with the game's address and a gate pass of its own. So games answer while they're open and during the grace hour, and not when they're closed. The landing page's `/rooms` only gets counts, never codes.
 

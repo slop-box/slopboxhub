@@ -48,6 +48,7 @@ const updates = createUpdates({
 // Rooms. The hub asks each game for its open rooms through Caddy (so the party gate applies), with
 // Host: <id>.<domain>. Locally there's no Caddy: set ROOMS_PROXY to a game's address to try it out.
 const ROOMS_PROXY = (process.env.ROOMS_PROXY || (DOMAIN ? 'http://caddy:80' : '')).replace(/\/+$/, '');
+const ROOMS_TOKEN = process.env.SLOPBOX_ROOMS_TOKEN || '';
 // The commit this image was built from. The publish workflow passes GIT_SHA as a build arg; running
 // from a checkout shows "dev". Printed at the bottom of every page so you can tell an update landed.
 const GIT_SHA = (process.env.GIT_SHA || '').trim();
@@ -57,6 +58,8 @@ const rooms = createRooms({
   hostFor: (id) => `${id}.${DOMAIN || 'localhost'}`,
   // The hub's own pass, so it can see rooms in the grace period too. Closed games still refuse it.
   cookie: () => (gate.phase() === 'closed' ? '' : `slopbox_pass=${encodeURIComponent(gate.newPass())}`),
+  // Shared with every game, so the host can close a room from the admin page (GAME_CONTRACT.md, Rooms).
+  token: ROOMS_TOKEN,
 });
 // Each game lives at <scheme>://<id>.<hub host>.
 const gameOrigin = (id) => ORIGIN.replace('://', `://${id}.`);
@@ -291,30 +294,47 @@ function adminPage(req, res, url) {
     </div>
     <p class="muted">Close now also stops games already in progress.</p>
   </section>
-${roomsPanel(s.phase, list, codes)}
+${roomsPanel(s.phase, list, codes, url)}
 ${updatesPanel(btn)}
   <div class="muted links"><a class="text-link" href="/">Back to the games</a> · <form class="inline" method="post" action="/admin/logout"><button class="link-button" type="submit">Log out</button></form></div>`, ['/status.js'])));
 }
 
 // Admin page: every open room in every game, with its code. Each code links to the game's join
-// screen for that room. Only the host sees codes; the landing page only gets counts.
-function roomsPanel(phase, list, codes) {
+// screen for that room, and has a Close button that ends it for everyone in it.
+// Only the host sees codes; the landing page only gets counts.
+const CLOSE_RESULT = {
+  closed: (code, name) => `<p class="status status-open">Closed ${code} in ${name}</p>`,
+  gone: (code, name) => `<p class="muted">${code} in ${name} was already closed.</p>`,
+  failed: (code, name) => `<p class="error">${name} didn’t close ${code}. It may not support closing rooms yet, or SLOPBOX_ROOMS_TOKEN doesn’t match.</p>`,
+  off: () => '<p class="error">Closing rooms is off: SLOPBOX_ROOMS_TOKEN isn’t set on the hub.</p>',
+};
+function roomsPanel(phase, list, codes, url) {
   const total = codes.reduce((n, c) => n + (c ? c.length : 0), 0);
+  const closeBtn = (id, code) => ROOMS_TOKEN
+    ? `<form class="inline" method="post" action="/admin/close-room"><input type="hidden" name="game" value="${esc(id)}"><input type="hidden" name="code" value="${code}"><button class="link-button close-room" type="submit" aria-label="Close room ${code}">Close</button></form>`
+    : '';
   const rows = list.map((g, i) => {
     const c = codes[i];
     const body = c === null
       ? '<span class="muted">Didn’t answer</span>'
       : c.length
-        ? `<span class="codes">${c.map((code) => `<a class="code text-link" href="${esc(gameOrigin(g.id))}/?room=${code}">${code}</a>`).join(' ')}</span>`
+        ? `<span class="codes">${c.map((code) => `<span class="room"><a class="code text-link" href="${esc(gameOrigin(g.id))}/?room=${code}">${code}</a>${closeBtn(g.id, code)}</span>`).join(' ')}</span>`
         : '<span class="muted">No rooms open</span>';
     return `<li><strong>${esc(g.name || g.id)}</strong>${body}</li>`;
   });
   const note = phase === 'closed'
     ? '<p class="muted">Games are closed, so the hub can’t ask them for rooms.</p>'
     : !ROOMS_PROXY ? '<p class="muted">Room lookups are off: ROOMS_PROXY isn’t set (see the hub’s README).</p>'
-      : `<p>${total === 1 ? '1 room is' : `${total} rooms are`} open. Refresh to update.</p>`;
+      : `<p>${total === 1 ? '1 room is' : `${total} rooms are`} open. Refresh to update.${ROOMS_TOKEN && total ? ' Close ends a room for everyone in it.' : ''}</p>`;
+  // The result of a Close button, from the redirect back here: ?closed=<result>&game=<id>&code=<code>.
+  const closed = url.searchParams.get('closed');
+  const result = Object.prototype.hasOwnProperty.call(CLOSE_RESULT, closed) && CLOSE_RESULT[closed];
+  const game = list.find((g) => g.id === url.searchParams.get('game'));
+  const code = (url.searchParams.get('code') || '').toUpperCase();
+  const flash = result && game && CODE_RE.test(code) ? result(code, esc(game.name || game.id)) : '';
   return `  <section class="panel">
     <h2>Open rooms</h2>
+    ${flash}
     ${note}
     <ul class="updates rooms-list">${rows.join('')}</ul>
   </section>`;
@@ -371,6 +391,15 @@ function adminAction(req, res, action) {
       return redirect(res, '/admin', { 'Set-Cookie': cookie('slopbox_admin', gate.newAdminSession(), { maxAge: gate.ADMIN_MS }) });
     }
     if (!gate.adminValid(cookies(req).slopbox_admin)) return redirect(res, '/admin');
+    if (action === 'close-room') {
+      const id = form.get('game') || '';
+      const code = (form.get('code') || '').trim().toUpperCase();
+      if (!ID_RE.test(id) || !loadGames().list.some((g) => g.id === id) || !CODE_RE.test(code)) return redirect(res, '/admin');
+      return rooms.close(id, code).then((result) => {
+        console.log(`Admin close-room ${id} ${code} from ${ip}: ${result}`);
+        redirect(res, `/admin?closed=${result}&game=${encodeURIComponent(id)}&code=${code}`);
+      });
+    }
     if (action === 'open') gate.open(OPEN_MS);
     else if (action === 'extend') gate.extend(HOUR);
     else if (action === 'close') gate.closeNow();
@@ -445,7 +474,7 @@ function deployRoute(req, res, url) {
 
 // ---------- room routes ----------
 
-// GET /rooms: how many rooms each game has open, e.g. {"quickpic":2,"bank":0,"scoreboard":null}.
+// GET /rooms: how many rooms each game has open, e.g. {"quickpic":2,"debatebros":0,"scoreboard":null}.
 // null means the game didn't say (games are closed, it's down, or it doesn't answer /rooms yet).
 function roomCounts(req, res) {
   rooms.counts(loadGames().list.map((g) => g.id)).then((counts) =>

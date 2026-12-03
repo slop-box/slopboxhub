@@ -49,6 +49,7 @@ Each game card on the Slop Box page has two buttons, **Join Room** and **Start N
 14. **`GET /rooms` lists the open rooms**, as `{"rooms":["BKTZ","QWRP"]}`, with `Cache-Control: no-store`.
     - It answers through the party gate like any other request, so it only answers while games are open. The hub asks it through Caddy with its own gate pass, every few seconds at most.
     - The Slop Box page only ever shows how many rooms are open. Only the host's admin page shows the codes.
+    - **`POST /rooms/<code>/close` closes that room for everyone**, like **Leave room** on the device that created it. The host uses it from the admin page. It needs `Authorization: Bearer <SLOPBOX_ROOMS_TOKEN>`: the compose file gives the game that variable, and the hub sends the same value. Answer `200` when the room closes, `404` with `{"ok":false}` when there's no room with that code (codes ignore case), and `403` for a missing or wrong token, or when the variable isn't set.
 15. **The game's addresses take these parameters:**
 
     | Address | What it does | Used by |

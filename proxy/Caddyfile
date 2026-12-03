@@ -39,11 +39,6 @@ http://debatebros.{$SLOPBOX_DOMAIN} {
 	reverse_proxy debatebros:3001
 }
 
-http://bank.{$SLOPBOX_DOMAIN} {
-	import gate
-	reverse_proxy bank:3000
-}
-
 http://scoreboard.{$SLOPBOX_DOMAIN} {
 	import gate
 	reverse_proxy scoreboard:3000

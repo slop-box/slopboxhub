@@ -16,14 +16,6 @@
     "repo": "https://github.com/slop-box/debatebros"
   },
   {
-    "id": "bank",
-    "name": "Bank",
-    "players": "2+",
-    "tags": ["tv-optional", "phones-1"],
-    "blurb": "Push your luck: keep rolling to grow the BANK, but call BANK before a 7 wipes it out.",
-    "repo": "https://github.com/slop-box/bank"
-  },
-  {
     "id": "scoreboard",
     "name": "Scoreboard",
     "players": "1+",

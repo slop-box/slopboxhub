@@ -11,7 +11,7 @@ const http = require('http');
 
 const CODE_RE = /^[A-Z]{4}$/;
 
-function createRooms({ proxy, hostFor, cookie = () => '', ttlMs = 5000, timeoutMs = 2000, now = Date.now }) {
+function createRooms({ proxy, hostFor, cookie = () => '', token = '', ttlMs = 5000, timeoutMs = 2000, now = Date.now }) {
   const cache = new Map(); // id -> { at, codes (array, or null when the game didn't answer) }
   const pending = new Map(); // id -> promise, so a burst of page loads asks each game once
 
@@ -63,7 +63,38 @@ function createRooms({ proxy, hostFor, cookie = () => '', ttlMs = 5000, timeoutM
     return out;
   }
 
-  return { codes, counts };
+  // Asks a game to close one of its rooms (POST /rooms/<code>/close with the shared token), for the
+  // host's Close button on the admin page. Resolves with 'closed', 'gone' (no such room), 'off'
+  // (no token or proxy here) or 'failed' (refused, an error, or the game can't close rooms yet).
+  function close(id, code) {
+    return new Promise((resolve) => {
+      if (!proxy || !token) return resolve('off');
+      let done = false;
+      const finish = (v) => { if (!done) { done = true; cache.delete(id); resolve(v); } };
+      const req = http.request(`${proxy}/rooms/${code}/close`, {
+        method: 'POST',
+        headers: Object.assign({ Host: hostFor(id), Authorization: `Bearer ${token}`, 'Content-Length': 0 },
+          cookie() ? { Cookie: cookie() } : {}),
+        timeout: timeoutMs,
+      }, (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => { if (body.length < 2000) body += c; });
+        res.on('end', () => {
+          if (res.statusCode === 200) return finish('closed');
+          // A 404 from a game that can close rooms says so in JSON; any other 404 means it can't.
+          let ok = null;
+          try { ok = JSON.parse(body).ok; } catch {}
+          finish(res.statusCode === 404 && ok === false ? 'gone' : 'failed');
+        });
+      });
+      req.on('timeout', () => { req.destroy(); finish('failed'); });
+      req.on('error', () => finish('failed'));
+      req.end();
+    });
+  }
+
+  return { codes, counts, close };
 }
 
 module.exports = { createRooms, CODE_RE };

@@ -291,6 +291,7 @@ async function gateTests() {
 
 const DEPLOY_TOKEN = 'deploy-token';
 const WATCHTOWER_TOKEN = 'watchtower-token';
+const ROOMS_TOKEN = 'rooms-token';
 let currentHub = null;
 
 // Fake Watchtower. For /v1/update?image=ghcr.io/slop-box/<id> it acts out one case per game id:
@@ -323,7 +324,18 @@ function startCaddy() {
   const ROOMS = { quickpic: ['ABCD'], current: ['BCDF', 'ghjk', 'NOPE5', 42] };
   caddy = http.createServer((req, res) => {
     const id = String(req.headers.host).split('.')[0];
-    if (req.url !== '/rooms' || !/slopbox_pass=/.test(req.headers.cookie || '')) { res.writeHead(403); return res.end(); }
+    if (!/slopbox_pass=/.test(req.headers.cookie || '')) { res.writeHead(403); return res.end(); }
+    // POST /rooms/<code>/close: quickpic and current can close rooms; the others can't yet.
+    const close = req.method === 'POST' && /^\/rooms\/([A-Z]{4})\/close$/.exec(req.url);
+    if (close && (id === 'quickpic' || id === 'current')) {
+      const reply = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+      if (req.headers.authorization !== `Bearer ${ROOMS_TOKEN}`) return reply(403, { ok: false, error: 'Not allowed' });
+      const i = ROOMS[id].indexOf(close[1]);
+      if (i < 0) return reply(404, { ok: false, error: 'No room with that code' });
+      ROOMS[id].splice(i, 1);
+      return reply(200, { ok: true });
+    }
+    if (req.url !== '/rooms') { res.writeHead(404); return res.end('Not found'); }
     if (id === 'broken') { res.writeHead(500); return res.end('boom'); }
     if (!ROOMS[id]) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -336,7 +348,7 @@ const HUB2_ENV = {
   SLOPBOX_ADMIN_PASSWORD: PASSWORD, DATA_DIR: dataDir2,
   SLOPBOX_DEPLOY_TOKEN: DEPLOY_TOKEN, WATCHTOWER_API_TOKEN: WATCHTOWER_TOKEN,
   WATCHTOWER_URL: `http://127.0.0.1:${WATCHTOWER_PORT}`, DEPLOY_WAIT_SECONDS: '1',
-  ROOMS_PROXY: `http://127.0.0.1:${CADDY_PORT}`,
+  ROOMS_PROXY: `http://127.0.0.1:${CADDY_PORT}`, SLOPBOX_ROOMS_TOKEN: ROOMS_TOKEN,
 };
 
 // Each call comes from its own IP, so the rate limit only trips where a test means it to.
@@ -406,9 +418,32 @@ async function updateTests() {
     assert.match(page, /Open rooms/);
     assert.match(page, /3 rooms are open/);
     assert.ok(page.includes('href="https://quickpic.example.com/?room=ABCD">ABCD<'));
-    assert.match(page, />BCDF<\/a> <a [^>]*>GHJK</);
+    assert.match(page, />BCDF<\/a>.*<a [^>]*>GHJK</);
     assert.ok(page.includes('<strong>broken</strong><span class="muted">Didn’t answer'));
     assert.doesNotMatch(page, /NOPE5/);
+    assert.match(page, /name="code" value="ABCD"><button class="link-button close-room"/);
+  });
+
+  await step('rooms: the host can close a room from the admin page', async () => {
+    const close = (game, code, headers = { Cookie: admin, Origin: ORIGIN }) =>
+      post('/admin/close-room', `game=${game}&code=${code}`, headers);
+    let r = await close('quickpic', 'ABCD', { Origin: ORIGIN });
+    assert.equal(r.headers.get('location'), '/admin', 'needs the admin login');
+    assert.equal((await close('quickpic', 'ABCD', { Cookie: admin, Origin: 'https://evil.test' })).status, 403);
+    assert.equal((await close('../evil', 'ABCD')).headers.get('location'), '/admin', 'unknown game');
+    assert.equal((await close('quickpic', 'AB%3Cx')).headers.get('location'), '/admin', 'bad code');
+    r = await close('quickpic', 'abcd');
+    assert.equal(r.headers.get('location'), '/admin?closed=closed&game=quickpic&code=ABCD');
+    let page = await (await get(r.headers.get('location'), { Cookie: admin })).text();
+    assert.match(page, /Closed ABCD in quickpic/);
+    assert.match(page, /<strong>quickpic<\/strong><span class="muted">No rooms open/, 'the closed room is gone right away');
+    r = await close('quickpic', 'ABCD');
+    assert.equal(r.headers.get('location'), '/admin?closed=gone&game=quickpic&code=ABCD');
+    r = await close('broken', 'ABCD');
+    assert.equal(r.headers.get('location'), '/admin?closed=failed&game=broken&code=ABCD');
+    page = await (await get(r.headers.get('location'), { Cookie: admin })).text();
+    assert.match(page, /broken didn’t close ABCD/);
+    assert.deepEqual(await (await get('/rooms')).json(), { scoreboard: null, quickpic: 0, current: 2, broken: null, slow: null });
   });
 
   await step('deploy: refuses a missing or wrong token, and unknown games', async () => {

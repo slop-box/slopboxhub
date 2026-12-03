@@ -310,3 +310,5 @@ footer p { margin: 0.25rem 0; }
   letter-spacing: 0.15em;
   text-decoration: none;
 }
+.rooms-list .room { display: inline-block; margin-right: 0.9rem; white-space: nowrap; }
+.rooms-list .close-room { color: var(--danger); font-size: 0.85rem; }

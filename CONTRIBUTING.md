@@ -99,7 +99,7 @@ To start fresh instead, create an empty repo in the org and push to it.
 | Works behind HTTPS | No hard-coded hosts, ports or `http://`. Build URLs from `location.origin`. WebSockets use `(location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'`. |
 | Join QR codes | Use `PUBLIC_URL` if it's set, otherwise `location.origin`. Never a LAN IP. |
 | Pages | Players start at `/`. A TV page, if the game has one, is at `/tv`. |
-| Rooms | Each game is a room with a 4-letter code, and one server runs several. `GET /rooms` returns `{"rooms":["BKTZ"]}`. `/?room=<code>` opens the phone page for that room, and `/tv?new=1` (or `/?new=1` for a phone-only game) opens a new room straight away. |
+| Rooms | Each game is a room with a 4-letter code, and one server runs several. `GET /rooms` returns `{"rooms":["BKTZ"]}`. `/?room=<code>` opens the phone page for that room, and `/tv?new=1` (or `/?new=1` for a phone-only game) opens a new room straight away. `POST /rooms/<code>/close` with `Authorization: Bearer <SLOPBOX_ROOMS_TOKEN>` closes a room for everyone, so the host can end it from the admin page. |
 | Leave room | Every screen in a room has a **Leave room** button that goes back to the Slop Box page (the game's address minus its first label). On the TV it closes the room for everyone. |
 | Saved data | Only in `/app/data`. Read the folder from `process.env.DATA_DIR` and default it to `/app/data`. If the game saves anything, the Dockerfile creates `/app/data` owned by the non-root user (the sample below does), and puts no default files in it. |
 | Secrets | From environment variables only, never baked into the image (images are public). |
@@ -234,7 +234,7 @@ Examples from the games already on the hub:
 | Game | Tags | Card shows |
 |---|---|---|
 | Debate Bros | `["tv-required", "phone-each"]` | tv req'd · 1 phone per player |
-| Bank | `["tv-optional", "phones-1"]` | tv optional · 1 phone total |
+| Scoreboard | `["tv-optional", "phones-1"]` | tv optional · 1 phone total |
 | QuickPic | `["tv-required", "phones-1-2", "tablet"]` | tv req'd · 1–2 phones total · tablet req'd |
 
 **`docker-compose.yml`:** add a service next to the other games.
@@ -255,6 +255,11 @@ Examples from the games already on the hub:
 - The first label gives the container the Slop Box icon in Unraid's Docker tab. Copy it as it is.
 - The last label is the **update lock**. It stops the server from restarting your game while games are open. Copy it exactly, with your id.
 - Raise `mem_limit` or `cpus` only if the game needs it, and say why in the pull request.
+- **Pass the game the rooms token**, so the host's **Close** button on the admin page works for its rooms. It's the hub's shared secret, already in `.env`, so you don't add anything to `.env.example`:
+  ```yaml
+      environment:
+        SLOPBOX_ROOMS_TOKEN: ${SLOPBOX_ROOMS_TOKEN:-}
+  ```
 - **If the game saves data**, give it a Docker volume named `<id>-data`. This takes two edits. First, mount the volume in your service:
   ```yaml
       volumes:
