@@ -74,6 +74,8 @@ services:
       # Named volume (not an appdata folder) so it starts out writable by the hub's non-root user.
       - hub-data:/app/data
     labels:
+      # Unraid's Docker tab icon: the website's own icon, served by this container (the hub isn't gated).
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       # Same update lock as the games, except that a hub that doesn't answer is allowed to update:
       # it's broken, so a new image can only help.
