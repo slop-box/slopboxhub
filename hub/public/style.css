@@ -230,6 +230,9 @@ footer p { margin: 0.25rem 0; }
 .banner.grace { border-left-color: var(--warn); }
 .banner.grace strong { color: var(--warn); }
 .banner.closed { border-left-color: var(--danger); }
+/* "No TV?" pointer to playthis.party, below the game list. */
+.banner.promo { margin: 1.5rem 0 0; border-left-color: var(--accent); }
+.banner.promo strong { color: var(--accent); }
 
 .narrow { max-width: 34rem; }
 .logo-link { text-decoration: none; }
