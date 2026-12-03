@@ -244,6 +244,7 @@ Examples from the games already on the hub:
     restart: unless-stopped
     networks: [slopbox]
     labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.lifecycle.pre-update: >-
         node -e "fetch('http://hub:8080/update-allowed?id=<id>').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
@@ -251,7 +252,8 @@ Examples from the games already on the hub:
     cpus: 1.0
 ```
 - **No `ports:`.** The proxy reaches the game by name, and a published port would bypass the party gate.
-- The second label is the **update lock**. It stops the server from restarting your game while games are open. Copy it exactly, with your id.
+- The first label gives the container the Slop Box icon in Unraid's Docker tab. Copy it as it is.
+- The last label is the **update lock**. It stops the server from restarting your game while games are open. Copy it exactly, with your id.
 - Raise `mem_limit` or `cpus` only if the game needs it, and say why in the pull request.
 - **If the game saves data**, give it a Docker volume named `<id>-data`. This takes two edits. First, mount the volume in your service:
   ```yaml

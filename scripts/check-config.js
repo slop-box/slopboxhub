@@ -19,6 +19,11 @@ const HOOK_LABEL = 'com.centurylinklabs.watchtower.lifecycle.pre-update';
 const hookFor = (id) =>
   `node -e "fetch('http://hub:8080/update-allowed?id=${id}').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"`;
 
+// Unraid's Docker tab icon, the same on every container: the website's icon (example.com is the
+// SLOPBOX_DOMAIN in .env.example, which `docker compose config` below fills in).
+const ICON_LABEL = 'net.unraid.docker.icon';
+const ICON = 'https://example.com/icon-512.png';
+
 const errors = [];
 const warnings = [];
 const inActions = !!process.env.GITHUB_ACTIONS;
@@ -103,6 +108,10 @@ try {
 for (const [name, s] of Object.entries(services)) {
   if (name !== 'caddy' && s.ports && s.ports.length) {
     fail('docker-compose.yml', `${name}: remove \`ports:\`. Only Caddy publishes a port; anything else can be reached without the party gate.`);
+  }
+  if ((s.labels || {})[ICON_LABEL] !== ICON) {
+    fail('docker-compose.yml', `${name}: needs the label ${ICON_LABEL}: https://\${SLOPBOX_DOMAIN}/icon-512.png ` +
+      `(the website's icon, shown in Unraid's Docker tab)`);
   }
   if (!INFRA.includes(name) && !ids.includes(name)) {
     fail('docker-compose.yml', `${name}: not in games.json. Every game service needs a games.json entry with the same id.`);

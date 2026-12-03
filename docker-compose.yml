@@ -11,6 +11,9 @@
 #   - Watchtower enable label, plus the update-lock hook label with the game's id (PLAN.md Step 11).
 #     Before updating the game, Watchtower runs the hook inside it. The hook asks the hub, and exits
 #     75 ("skip this time") while games are open or the hub doesn't answer.
+#
+# Every service in the stack, games included, has the label net.unraid.docker.icon set to the
+# website's icon, so Unraid's Docker tab shows the Slop Box logo. The hub serves it and isn't gated.
 
 name: slopboxhub   # matches the Compose Manager stack name, so containers are slopboxhub-<service>-1
 
@@ -32,6 +35,8 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
     # No Watchtower label: a restart drops every connection, so update it by hand
     # (Compose Pull, then Compose Up) when nobody is playing.
 
@@ -46,6 +51,8 @@ services:
       - "${SLOPBOX_HTTP_PORT:-8480}:80"
     environment:
       SLOPBOX_DOMAIN: ${SLOPBOX_DOMAIN}
+    labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
     volumes:
       # The folder, not the single file: git replaces files on pull, and a single-file mount would
       # keep showing the old copy. After pulling a Caddyfile change, reload Caddy (see README).
@@ -74,7 +81,6 @@ services:
       # Named volume (not an appdata folder) so it starts out writable by the hub's non-root user.
       - hub-data:/app/data
     labels:
-      # Unraid's Docker tab icon: the website's own icon, served by this container (the hub isn't gated).
       net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       # Same update lock as the games, except that a hub that doesn't answer is allowed to update:
@@ -91,6 +97,7 @@ services:
     environment:
       ADMIN_PASSWORD: ${QUICKPIC_ADMIN_PASSWORD:-}
     labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.lifecycle.pre-update: >-
         node -e "fetch('http://hub:8080/update-allowed?id=quickpic').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
@@ -104,6 +111,7 @@ services:
     volumes:
       - debatebros-data:/app/data
     labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.lifecycle.pre-update: >-
         node -e "fetch('http://hub:8080/update-allowed?id=debatebros').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
@@ -115,6 +123,7 @@ services:
     restart: unless-stopped
     networks: [slopbox]
     labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.lifecycle.pre-update: >-
         node -e "fetch('http://hub:8080/update-allowed?id=bank').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
@@ -126,6 +135,7 @@ services:
     restart: unless-stopped
     networks: [slopbox]
     labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.lifecycle.pre-update: >-
         node -e "fetch('http://hub:8080/update-allowed?id=scoreboard').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
@@ -137,6 +147,7 @@ services:
     restart: unless-stopped
     networks: [slopbox]
     labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.lifecycle.pre-update: >-
         node -e "fetch('http://hub:8080/update-allowed?id=aviations-anonymous').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
