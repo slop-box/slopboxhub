@@ -148,3 +148,17 @@ services:
         node -e "fetch('http://hub:8080/update-allowed?id=aviations-anonymous').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
     mem_limit: 512m
     cpus: 1.0
+
+  troughstars:
+    image: ghcr.io/slop-box/troughstars:latest
+    restart: unless-stopped
+    networks: [slopbox]
+    environment:
+      SLOPBOX_ROOMS_TOKEN: ${SLOPBOX_ROOMS_TOKEN:-}
+    labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.lifecycle.pre-update: >-
+        node -e "fetch('http://hub:8080/update-allowed?id=troughstars').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
+    mem_limit: 512m
+    cpus: 1.0

@@ -30,5 +30,13 @@
     "tags": ["tv-required", "phone-each", "beta"],
     "blurb": "Pilots fly blind from their phones while controllers shout runways and gates. In beta: expect crashes.",
     "repo": "https://github.com/slop-box/aviations-anonymous"
+  },
+  {
+    "id": "troughstars",
+    "name": "Trough Stars",
+    "players": "2–10",
+    "tags": ["tv-required", "phone-each"],
+    "blurb": "Feed celebrity pigs mystery scraps, bet on the race, then scream at the pigs.",
+    "repo": "https://github.com/slop-box/troughstars"
   }
 ]
