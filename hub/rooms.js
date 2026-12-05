@@ -42,9 +42,10 @@ function createRooms({ proxy, hostFor, cookie = () => '', token = '', ttlMs = 50
   }
 
   // The open room codes of one game, or null if it didn't answer (closed, down, or no /rooms yet).
-  function codes(id) {
+  // fresh skips the cache, for when a room opened in the last few seconds matters.
+  function codes(id, { fresh = false } = {}) {
     const hit = cache.get(id);
-    if (hit && now() - hit.at < ttlMs) return Promise.resolve(hit.codes);
+    if (!fresh && hit && now() - hit.at < ttlMs) return Promise.resolve(hit.codes);
     if (pending.has(id)) return pending.get(id);
     const p = ask(id).then((c) => {
       cache.set(id, { at: now(), codes: c });

@@ -300,16 +300,20 @@ let currentHub = null;
 //   broken    Watchtower itself fails
 //   slow      takes longer than the hub waits before answering "running"
 //   hub       the hub updating itself: runs the hook, then the hub's container is replaced
+// Several images in one call (comma-separated, as Force deploy sends them) run one after another.
+const watchtowerCalls = []; // the game ids of each call
 function startWatchtower() {
   const hook = async (id) => (await get(`/update-allowed?id=${id}`)).status;
   watchtower = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://watchtower');
     if (req.headers.authorization !== `Bearer ${WATCHTOWER_TOKEN}`) { res.writeHead(401); return res.end('Invalid token'); }
-    const id = (u.searchParams.get('image') || '').replace('ghcr.io/slop-box/', '');
-    if (id === 'broken') { res.writeHead(500); return res.end('boom'); }
-    if (id === 'slow') await sleep(1500);
-    if (id !== 'current') await hook(id);
-    if (id === 'hub') { currentHub.proc.kill('SIGKILL'); return; } // never answers, like a replaced container
+    const ids = (u.searchParams.get('image') || '').split(',').map((i) => i.replace('ghcr.io/slop-box/', ''));
+    watchtowerCalls.push(ids);
+    if (ids.includes('broken')) { res.writeHead(500); return res.end('boom'); }
+    if (ids.includes('slow')) await sleep(1500);
+    if (ids.length > 1) await sleep(300); // long enough for the test to see the run in progress
+    for (const id of ids) if (id !== 'current') await hook(id);
+    if (ids.includes('hub')) { currentHub.proc.kill('SIGKILL'); return; } // never answers, like a replaced container
     res.writeHead(200);
     res.end();
   });
@@ -320,8 +324,8 @@ function startWatchtower() {
 // cookie, then answers as the game named in the Host header:
 //   quickpic  one room       current  two rooms, plus junk the hub must drop
 //   broken    a server error slow     doesn't have /rooms yet
+const ROOMS = { quickpic: ['ABCD'], current: ['BCDF', 'ghjk', 'NOPE5', 42] };
 function startCaddy() {
-  const ROOMS = { quickpic: ['ABCD'], current: ['BCDF', 'ghjk', 'NOPE5', 42] };
   caddy = http.createServer((req, res) => {
     const id = String(req.headers.host).split('.')[0];
     if (!/slopbox_pass=/.test(req.headers.cookie || '')) { res.writeHead(403); return res.end(); }
@@ -534,6 +538,38 @@ async function updateTests() {
     const ids = (await (await get('/games.json')).json()).map((g) => g.id);
     // slow and quickpic went live through the update lock (slow later); current and broken never did.
     assert.deepEqual(ids, ['slow', 'quickpic', 'current', 'broken', 'scoreboard']);
+  });
+
+  await step('force deploy: updates only games with a new image, closing their rooms first', async () => {
+    // Two games: quickpic has a new image and a room open; current is up to date and keeps its rooms.
+    fs.writeFileSync(gamesFile, JSON.stringify(['quickpic', 'current']
+      .map((id) => ({ id, name: id, tags: ['no-tv', 'phone-each'], blurb: 'test' }))));
+    const later = new Date(Date.now() + 5000);
+    fs.utimesSync(gamesFile, later, later); // a new mtime, so the hub re-reads it
+    ROOMS.quickpic.push('WXYZ');
+    const r = await post('/admin/login', `password=${PASSWORD}`, { Origin: ORIGIN });
+    const host = cookieFrom(r, 'slopbox_admin');
+    await post('/admin/block-deploys', '', { Cookie: host, Origin: ORIGIN }); // only blocks devs' deploys
+    assert.equal((await post('/admin/force-deploy', '', { Origin: ORIGIN })).headers.get('location'), '/admin', 'needs the admin login');
+    assert.equal((await post('/admin/force-deploy', '', { Cookie: host, Origin: 'https://evil.test' })).status, 403);
+    const calls = watchtowerCalls.length;
+    const go = await post('/admin/force-deploy', '', { Cookie: host, Origin: ORIGIN });
+    assert.equal(go.headers.get('location'), '/admin#updates', 'answers straight away');
+    let page = await (await get('/admin', { Cookie: host })).text();
+    assert.match(page, /Force deploy is running/);
+    assert.doesNotMatch(page, /action="\/admin\/force-deploy"/, 'no second run while one is going');
+    for (let i = 0; i < 30 && /Force deploy is running/.test(page); i++) {
+      await sleep(100);
+      page = await (await get('/admin', { Cookie: host })).text();
+    }
+    assert.deepEqual(watchtowerCalls.slice(calls), [['quickpic', 'current']], 'one Watchtower run, every game, not the hub');
+    assert.deepEqual(ROOMS.quickpic, [], "quickpic's room closed before it restarted");
+    assert.ok(ROOMS.current.includes('BCDF'), "current wasn't restarted, so its rooms stay open");
+    assert.match(page, /<strong>quickpic<\/strong>.*Forced deploy <time data-when="\d+"><\/time>: updated, closed 1 room first/);
+    assert.match(page, /<strong>current<\/strong>.*Forced deploy <time data-when="\d+"><\/time>: nothing to update</);
+    assert.match(page, /action="\/admin\/force-deploy"/, 'the button is back');
+    assert.match(hubs[hubs.length - 1].log, /Closed 1 quickpic room before its update/);
+    await post('/admin/allow-deploys', '', { Cookie: host, Origin: ORIGIN });
   });
 }
 

@@ -357,20 +357,31 @@ function updatesPanel(btn) {
       }
       const d = u.deploy;
       if (d) {
-        const text = `Manual deploy ${when(d.started)}: ${DEPLOY_TEXT[d.state] || d.state}`;
+        const closed = d.roomsClosed ? `, closed ${plural(d.roomsClosed, 'room')} first` : '';
+        const text = `${d.forced ? 'Forced' : 'Manual'} deploy ${when(d.started)}: ${DEPLOY_TEXT[d.state] || d.state}${closed}`;
         lines.push(d.state === 'failed' ? `<span class="error">${text}. ${esc(d.message)}</span>` : text);
       }
       return `<li><strong>${esc(name)}</strong>${lines.map((l) => `<span>${l}</span>`).join('')}</li>`;
     });
   const off = !DEPLOY_TOKEN || !WATCHTOWER_TOKEN;
-  return `  <section class="panel">
+  // Force deploy only needs Watchtower's token: it's the host's button, not the devs' /deploy.
+  const forcing = loadGames().list.some((g) => { const d = updates.info(g.id).deploy; return d && d.forced && d.state === 'running'; });
+  const force = !WATCHTOWER_TOKEN ? ''
+    : forcing ? '<p class="status status-grace">Force deploy is running</p><p>Refresh to see how it went.</p>'
+    : '<p><strong>Force deploy</strong> updates every game that has a new image, right now, even while games are open. Rooms in those games close first, which sends their players back to the Slop Box page. Games that are already up to date keep going. It doesn’t update the hub.</p>';
+  const buttons = [
+    WATCHTOWER_TOKEN && !forcing ? btn('force-deploy', 'Force deploy') : '',
+    off ? '' : updates.blocked ? btn('allow-deploys', 'Allow manual deploys') : btn('block-deploys', 'Block manual deploys', 'secondary'),
+  ].join('');
+  return `  <section class="panel" id="updates">
     <h2>Updates</h2>
     <p>While games are open, and for the grace period after, Watchtower skips its scheduled updates of Slop Box games. It catches up on a later run.</p>
-    ${off ? '<p class="muted">Manual deploys are off. To turn them on, see “Manual deploys” in the hub’s README.</p>'
+    ${off ? `<p class="muted">${WATCHTOWER_TOKEN ? 'Devs’ <strong>Deploy now</strong> is off' : 'Manual deploys are off'}. To turn ${WATCHTOWER_TOKEN ? 'it' : 'them'} on, see “Manual deploys” in the hub’s README.</p>`
       : updates.blocked ? '<p class="status status-grace">Manual deploys are blocked</p><p>Devs’ <strong>Deploy now</strong> runs fail until you allow them again.</p>'
       : '<p>Devs can still restart their own game with <strong>Deploy now</strong>, even during a party.</p>'}
+    ${force}
     <ul class="updates">${rows.join('')}</ul>
-    ${off ? '' : `<div class="row">${updates.blocked ? btn('allow-deploys', 'Allow manual deploys') : btn('block-deploys', 'Block manual deploys', 'secondary')}</div>`}
+    ${buttons ? `<div class="row">${buttons}</div>` : ''}
   </section>`;
 }
 
@@ -400,6 +411,17 @@ function adminAction(req, res, action) {
         redirect(res, `/admin?closed=${result}&game=${encodeURIComponent(id)}&code=${code}`);
       });
     }
+    if (action === 'force-deploy') {
+      // Every game in one Watchtower run. Watchtower only restarts the ones with a new image, and the
+      // update hook closes their rooms first. The hub isn't included: updating it would restart this
+      // page mid-run. It ignores Block manual deploys, which is for devs' deploys.
+      if (!WATCHTOWER_TOKEN) return redirect(res, '/admin');
+      const list = loadGames().list;
+      console.log(`Admin force-deploy from ${ip}: ${list.map((g) => g.id).join(', ')}`);
+      updates.deployMany(list.map((g) => ({ id: g.id, image: `ghcr.io/slop-box/${g.id}` })), { forced: true })
+        .then((ds) => console.log(`Force deploy finished: ${list.map((g, i) => `${g.id} ${ds[i].state}`).join(', ')}`));
+      return redirect(res, '/admin#updates');
+    }
     if (action === 'open') gate.open(OPEN_MS);
     else if (action === 'extend') gate.extend(HOUR);
     else if (action === 'close') gate.closeNow();
@@ -424,7 +446,24 @@ function updateAllowed(req, res, url) {
   if (!ID_RE.test(id)) return send(res, 400, 'text/plain', 'Bad id');
   const r = updates.allowed(id);
   console.log(`Update hook for ${id}: ${r.ok ? 'allowed' : 'skipped'} (${r.reason})`);
-  send(res, r.ok ? 200 : 423, 'text/plain', `${r.ok ? 'Update allowed' : 'Update skipped'}: ${r.reason}`, { 'Cache-Control': 'no-store' });
+  const answer = () => send(res, r.ok ? 200 : 423, 'text/plain', `${r.ok ? 'Update allowed' : 'Update skipped'}: ${r.reason}`, { 'Cache-Control': 'no-store' });
+  // A manual deploy (a dev's or the host's Force deploy) can restart a game mid-party. Watchtower only
+  // runs this hook when the game has a new image, right before stopping it, so close the game's rooms
+  // now: players get sent back to the Slop Box page instead of a dropped connection.
+  if (!r.ok || r.reason !== 'manual deploy' || !loadGames().list.some((g) => g.id === id)) return answer();
+  closeAllRooms(id).then((n) => {
+    if (n) console.log(`Closed ${n} ${id} room${n === 1 ? '' : 's'} before its update`);
+    updates.roomsClosed(id, n);
+    answer();
+  });
+}
+
+// Closes every open room in one game. Resolves with how many closed.
+async function closeAllRooms(id) {
+  const codes = await rooms.codes(id, { fresh: true });
+  if (!codes || !codes.length) return 0;
+  const results = await Promise.all(codes.map((code) => rooms.close(id, code)));
+  return results.filter((x) => x === 'closed').length;
 }
 
 // POST /deploy?id=<id> starts a manual deploy and waits up to DEPLOY_WAIT_MS for it.

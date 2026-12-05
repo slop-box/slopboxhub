@@ -416,6 +416,7 @@ There are two tokens, so devs can never call Watchtower directly. The deploy URL
 
 - [ ] Exit code `75` from a pre-update hook skips the update without stopping the container.
 - [ ] `/v1/update?image=...` updates only that image.
+- [ ] `/v1/update?image=<a>,<b>` (comma-separated, as the admin page's **Force deploy** sends it) updates only those images, in one run.
 - [ ] `WATCHTOWER_HTTP_API_PERIODIC_POLLS=true` keeps the normal schedule running.
 
 **Done when:**

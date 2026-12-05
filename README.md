@@ -99,9 +99,22 @@ To turn it on:
 5. **Compose Up**, so the hub gets the new settings.
 6. Update the "not turned on" notes in [CONTRIBUTING.md](CONTRIBUTING.md) and [GAME_CONTRACT.md](GAME_CONTRACT.md), and in the game template's README.
 
+When a manual deploy restarts a game, the hub first closes that game's open rooms (the same as the admin page's **Close** button), so players go back to the Slop Box page instead of hitting a dropped connection.
+
+### Force deploy
+
+The admin page's **Force deploy** button updates every game in `games.json` that has a new image, right away, even while games are open. Games that are already up to date aren't touched, so their rooms keep going.
+
+- The hub asks Watchtower for one run that covers every game's image. Watchtower checks GHCR, and only runs a game's update hook (and restarts it) when a newer image is waiting.
+- When the hook asks the hub, the hub closes that game's open rooms, then lets the update through.
+- The **Updates** panel shows each game's result: updated (and how many rooms were closed), nothing to update, or failed. Refresh while it runs.
+- It doesn't update the hub, which would restart the page mid-run. It ignores **Block manual deploys**, which only stops devs' **Deploy now**.
+
+It needs steps 1 (just `WATCHTOWER_API_TOKEN`), 3, 4 and 5 above. It doesn't need `SLOPBOX_DEPLOY_TOKEN` or the GitHub secrets; without `WATCHTOWER_API_TOKEN` the button is hidden.
+
 ### Rollback and repairs
 
-**Forcing an update while games are open:** the lock only stops Watchtower, so the server owner can still update a game by hand. Restarting a game ends any round in progress, so check nobody's playing it first.
+**Forcing an update while games are open:** use [Force deploy](#force-deploy) on the admin page. Without it, the lock only stops Watchtower, so the server owner can still update a game by hand. Restarting a game ends any round in progress, so check nobody's playing it first.
 
 - **One game:** run this on the server, from the hub folder. It pulls the new image and re-creates only that game.
   ```bash

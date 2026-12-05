@@ -1,5 +1,5 @@
 'use strict';
-// Update lock and manual deploys (PLAN.md Step 11).
+// Update lock and manual deploys (PLAN.md Step 11), including the host's Force deploy.
 //
 // Watchtower runs each Slop Box container's pre-update hook just before updating it. The hook asks
 // /update-allowed, and exits 75 ("skip for now") unless the answer is yes. The answer is yes when
@@ -15,7 +15,8 @@ function createUpdates({ dataDir, gatePhase, watchtowerUrl, watchtowerToken, now
   // games[id] = {
   //   last:    { at, kind: 'scheduled' | 'manual' }  the last time the hook let an update through
   //   skipped: { count, first, last }                scheduled updates skipped since then
-  //   deploy:  { state, started, finished, message, hookAt }  the latest manual deploy
+  //   deploy:  { state, started, finished, message, hookAt, forced?, roomsClosed? }  the latest manual deploy
+  //            (forced: the host's Force deploy; roomsClosed: rooms the hub closed just before the restart)
   // }
   const file = path.join(dataDir, 'updates.json');
   const state = { blockDeploys: false, games: {} };
@@ -70,47 +71,67 @@ function createUpdates({ dataDir, gatePhase, watchtowerUrl, watchtowerToken, now
     return { ok: true, reason };
   }
 
-  // Ask Watchtower to update one image now. Resolves with the finished deploy record.
-  // A second call for the same id while one runs joins the first.
+  // Ask Watchtower to update these images now, in one run: targets is [{ id, image }]. Resolves with
+  // each game's finished deploy record, in the same order. A game whose deploy is already running
+  // joins that one. Watchtower only runs a game's hook (and restarts it) when a newer image is waiting.
   const running = new Map();
-  function deploy(id, image) {
-    if (running.has(id)) return running.get(id);
-    const d = { state: 'running', started: now(), finished: null, message: 'Waiting for Watchtower.', hookAt: null };
-    entry(id).deploy = d;
-    save();
-    const done = (async () => {
-      try {
-        // Watchtower answers once the update is done. The image filter keeps it to this one game.
-        const r = await fetch(`${watchtowerUrl}/v1/update?image=${encodeURIComponent(image)}`, {
-          headers: { Authorization: `Bearer ${watchtowerToken}` },
-          signal: AbortSignal.timeout(DEPLOY_TIMEOUT_MS),
-        });
-        const body = (await r.text()).trim().slice(0, 300);
-        if (!r.ok) throw new Error(`Watchtower answered ${r.status}${body ? `: ${body}` : ''}`);
-        if (d.hookAt) Object.assign(d, { state: 'updated', message: 'Updated. Watchtower pulled the new image and restarted it.' });
-        else Object.assign(d, {
-          state: 'current',
-          message: 'Nothing to update: Watchtower didn’t run the update hook, so the server already had this image. ' +
-            '(If it should have updated, check that Watchtower has WATCHTOWER_LIFECYCLE_HOOKS=true.)',
-        });
-      } catch (e) {
-        const why = e.name === 'TimeoutError' ? `Watchtower didn’t finish within ${DEPLOY_TIMEOUT_MS / 60e3} minutes.`
-          : e.message.startsWith('Watchtower answered') ? e.message
-          : `Couldn’t reach Watchtower at ${watchtowerUrl}: ${(e.cause && e.cause.code) || e.message}`;
-        Object.assign(d, { state: 'failed', message: why });
-      }
-      d.finished = now();
-      running.delete(id);
+  function deployMany(targets, { forced = false } = {}) {
+    const fresh = targets.filter((t) => !running.has(t.id));
+    if (fresh.length) {
+      const records = fresh.map(({ id }) => {
+        const d = { state: 'running', started: now(), finished: null, message: 'Waiting for Watchtower.', hookAt: null };
+        if (forced) d.forced = true;
+        entry(id).deploy = d;
+        return d;
+      });
       save();
-      return d;
-    })();
-    running.set(id, done);
-    return done;
+      const done = (async () => {
+        try {
+          // Watchtower answers once the run is done. The image filter (comma-separated) keeps it to these games.
+          const images = fresh.map((t) => encodeURIComponent(t.image)).join(',');
+          const r = await fetch(`${watchtowerUrl}/v1/update?image=${images}`, {
+            headers: { Authorization: `Bearer ${watchtowerToken}` },
+            signal: AbortSignal.timeout(DEPLOY_TIMEOUT_MS),
+          });
+          const body = (await r.text()).trim().slice(0, 300);
+          if (!r.ok) throw new Error(`Watchtower answered ${r.status}${body ? `: ${body}` : ''}`);
+          for (const d of records) {
+            if (d.hookAt) Object.assign(d, { state: 'updated', message: 'Updated. Watchtower pulled the new image and restarted it.' });
+            else Object.assign(d, {
+              state: 'current',
+              message: 'Nothing to update: Watchtower didn’t run the update hook, so the server already had this image. ' +
+                '(If it should have updated, check that Watchtower has WATCHTOWER_LIFECYCLE_HOOKS=true.)',
+            });
+          }
+        } catch (e) {
+          const why = e.name === 'TimeoutError' ? `Watchtower didn’t finish within ${DEPLOY_TIMEOUT_MS / 60e3} minutes.`
+            : e.message.startsWith('Watchtower answered') ? e.message
+            : `Couldn’t reach Watchtower at ${watchtowerUrl}: ${(e.cause && e.cause.code) || e.message}`;
+          for (const d of records) Object.assign(d, { state: 'failed', message: why });
+        }
+        for (const d of records) d.finished = now();
+        for (const { id } of fresh) running.delete(id);
+        save();
+      })();
+      fresh.forEach(({ id }, i) => running.set(id, done.then(() => records[i])));
+    }
+    return Promise.all(targets.map((t) => running.get(t.id)));
+  }
+  const deploy = (id, image) => deployMany([{ id, image }]).then(([d]) => d);
+
+  // The hub closed `count` of this game's rooms just before Watchtower restarted it.
+  function roomsClosed(id, count) {
+    const d = state.games[id] && state.games[id].deploy;
+    if (!d || d.state !== 'running' || !count) return;
+    d.roomsClosed = (d.roomsClosed || 0) + count;
+    save();
   }
 
   return {
     allowed,
     deploy,
+    deployMany,
+    roomsClosed,
     isRunning: (id) => running.has(id),
     deployStatus: (id) => (state.games[id] && state.games[id].deploy) || null,
     get blocked() { return !!state.blockDeploys; },
