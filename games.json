@@ -25,10 +25,10 @@
   },
   {
     "id": "aviations-anonymous",
-    "name": "Aviations Anonymous (beta)",
+    "name": "Aviations Anonymous",
     "players": "4+",
-    "tags": ["tv-required", "phone-each", "beta"],
-    "blurb": "Pilots fly blind from their phones while controllers shout runways and gates. In beta: expect crashes.",
+    "tags": ["tv-required", "phone-each"],
+    "blurb": "Pilots fly blind from their phones while controllers shout runways and gates.",
     "repo": "https://github.com/slop-box/aviations-anonymous"
   },
   {
