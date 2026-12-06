@@ -43,7 +43,7 @@ Every Slop Box game follows these rules. They let the hub run, route, gate and u
 
 ## Rooms
 
-Each game card on the Slop Box page has two buttons, **Join Room** and **Start New Room**, and shows how many rooms the game has open. The host's admin page lists every open room code. These rules make that work. The [game template](https://github.com/slop-box/game-template) already follows them.
+Each game card on the Slop Box page has a **Join Room** button and shows how many rooms the game has open. The TV's version of the page (`<domain>/tv`) adds **Start New Room**. A `no-tv` game shows **Start New Room** on the phone page too, since a phone is the only place it can start a room. The host's admin page lists every open room code. These rules make that work. The [game template](https://github.com/slop-box/game-template) already follows them.
 
 13. **Every game runs in rooms.** A room is one separate game with a 4-letter code (`A`–`Z`), and one server runs several rooms at once. The device that starts the game creates the room: the TV, or a phone in a phone-only game. A room closes when that device leaves it with **Leave room**, or a while after it goes away.
 14. **`GET /rooms` lists the open rooms**, as `{"rooms":["BKTZ","QWRP"]}`, with `Cache-Control: no-store`.
@@ -54,7 +54,7 @@ Each game card on the Slop Box page has two buttons, **Join Room** and **Start N
 
     | Address | What it does | Used by |
     |---|---|---|
-    | `/?room=<code>` | The phone page for that room, with no code to type. A phone that remembers its player name joins straight away; otherwise it asks only for the name, with a way to pick a different room. Codes ignore case. | **Join Room**, and the TV's join QR code |
+    | `/?room=<code>` | The phone page for that room, with no code to type. A phone that was already in that room (a reload, or scanning the same code again) rejoins straight away under its name. For any other room it asks only for a name, with an empty name box (never a name saved from an earlier room) and a way to pick a different room. Codes ignore case. | **Join Room**, and the TV's join QR code |
     | `/tv?new=1` | The TV page opens a new room straight away, skipping any title screen. | **Start New Room** (TV games) |
     | `/?new=1` | The phone page starts a new room (phone-only games, and TV-optional games played without a TV). | **Start New Room** (`no-tv` games) |
 

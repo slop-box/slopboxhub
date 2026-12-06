@@ -535,7 +535,8 @@ function joinRoom(req, res, url) {
 // ---------- static files ----------
 
 function serveStatic(res, pathname) {
-  const rel = pathname === '/' ? 'index.html' : pathname.slice(1);
+  // /tv is the landing page for a TV: the same page, but its cards also offer Start New Room (app.js).
+  const rel = pathname === '/' || pathname === '/tv' || pathname === '/tv/' ? 'index.html' : pathname.slice(1);
   const file = path.join(PUBLIC_DIR, rel);
   if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 404, 'text/plain', 'Not found');
   fs.readFile(file, (err, data) => {

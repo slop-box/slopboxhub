@@ -137,6 +137,8 @@ async function gateTests() {
 
     await step('landing page, games.json and status load', async () => {
       assert.equal((await get('/')).status, 200);
+      // The TV's version of the landing page (it adds Start New Room) is the same page.
+      assert.equal(await (await get('/tv')).text(), await (await get('/')).text());
       assert.ok(Array.isArray(await (await get('/games.json')).json()));
       assert.equal((await (await get('/status')).json()).phase, 'closed');
     });

@@ -47,9 +47,9 @@ The games are closed until the host opens them. Go to `https://<domain>/admin` (
 
 ## Rooms
 
-Every game runs in rooms, each with a 4-letter code (see Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). Each game card on the landing page has two buttons:
+Every game runs in rooms, each with a 4-letter code (see Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). The landing page has two versions: `<domain>/` for phones and `<domain>/tv` for the TV. Each game card has these buttons:
 
-- **Start New Room** opens a fresh room: the game's TV page (`/tv?new=1`), or its phone page (`/?new=1`) for a phone-only game.
+- **Start New Room** opens a fresh room: the game's TV page (`/tv?new=1`), or its phone page (`/?new=1`) for a phone-only game. It shows only on `<domain>/tv`, except for `no-tv` games, where a phone is the only place a room can start.
 - **Join Room** goes into a room that's already open:
   - **No rooms open:** grayed out, and it can't be selected.
   - **One room:** goes straight into it, through the hub's `/join?game=<id>`.

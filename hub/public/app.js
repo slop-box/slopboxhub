@@ -4,6 +4,11 @@
 
   var list = document.getElementById('games');
 
+  // <domain>/tv is the page for the TV, where rooms start. Phones open <domain>/ and only join rooms,
+  // so there each card has just Join Room. A no-tv game still gets Start New Room there, because a
+  // phone is the only place it can start one.
+  var onTv = /^\/tv\/?$/.test(location.pathname);
+
   // Each game lives at https://<id>.<this host>.
   function gameUrl(id, page) {
     return location.protocol + '//' + id + '.' + location.host + (page || '/');
@@ -67,6 +72,7 @@
 
     // Rooms (GAME_CONTRACT.md): "Start New Room" opens a fresh room on the device the game starts
     // rooms from (the TV, or a phone for phone-only games). "Join Room" goes into an open one.
+    // Start New Room for a TV game shows only on the TV page (/tv).
     var c = { id: game.id, mode: null, count: null };
     c.status = el('p', { 'class': 'rooms', hidden: '' });
     li.appendChild(c.status);
@@ -74,7 +80,10 @@
     var actions = el('div', { 'class': 'actions' });
     c.slot = el('div', { 'class': 'join-slot' });
     actions.appendChild(c.slot);
-    actions.appendChild(labeled(el('a', { 'class': 'btn', href: gameUrl(game.id, SlopBoxTags.startsOnTv(tags) ? '/tv?new=1' : '/?new=1') }), 'Start New Room'));
+    var startsOnTv = SlopBoxTags.startsOnTv(tags);
+    if (onTv || !startsOnTv) {
+      actions.appendChild(labeled(el('a', { 'class': 'btn', href: gameUrl(game.id, startsOnTv ? '/tv?new=1' : '/?new=1') }), 'Start New Room'));
+    }
     li.appendChild(actions);
     c.actions = actions;
 
