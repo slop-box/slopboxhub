@@ -100,6 +100,7 @@ To start fresh instead, create an empty repo in the org and push to it.
 | Join QR codes | Use `PUBLIC_URL` if it's set, otherwise `location.origin`. Never a LAN IP. |
 | Pages | Players start at `/`. A TV page, if the game has one, is at `/tv`. |
 | Rooms | Each game is a room with a 4-letter code, and one server runs several. `GET /rooms` returns `{"rooms":["BKTZ"]}`. `/?room=<code>` opens the phone page for that room, and `/tv?new=1` (or `/?new=1` for a phone-only game) opens a new room straight away. `POST /rooms/<code>/close` with `Authorization: Bearer <SLOPBOX_ROOMS_TOKEN>` closes a room for everyone, so the host can end it from the admin page. |
+| Player names | A phone keeps its name only for the room it's in. Save the room code and the name together when the phone joins. When the page opens on `/?room=<code>` (the TV's QR code) or a reload, rejoin straight away under the saved name only if the code is the saved room. For any other room, show the join screen with the code filled in and an **empty** name box, focused, so the player types a name and taps Join. Never fill in a name from an earlier room: phones get passed around, and the next party is different people. When the room closes or the player leaves, forget the room and clear the name box. The template's `public/phone.js` does all of this (`savedName` is only read when the code matches the saved room). |
 | Leave room | Every screen in a room has a **Leave room** button that goes back to the Slop Box page (the game's address minus its first label). On the TV it closes the room for everyone. |
 | Saved data | Only in `/app/data`. Read the folder from `process.env.DATA_DIR` and default it to `/app/data`. If the game saves anything, the Dockerfile creates `/app/data` owned by the non-root user (the sample below does), and puts no default files in it. |
 | Secrets | From environment variables only, never baked into the image (images are public). |
@@ -330,6 +331,7 @@ Then test on the real address, `https://<id>.<domain>`. Ask the server owner for
 - **First check that it's up**, which works even while games are closed: `curl -s https://<id>.<domain>/healthz` should print your game's `/healthz` answer. If it prints nothing, the address still redirects to the Slop Box page, so the merge isn't applied yet. Try again in a few minutes.
 - **"Games are closed"** means the party gate is shut. Ask the server owner to open the games while you test.
 - With a TV, open `/tv` on it and join by scanning its QR code with your phone. The QR code should show the `https://<id>.<domain>` address.
+- Check the player names: the first scan asks for a name with an empty box. After joining, reloading or scanning again puts the phone straight back in. A new room's QR code asks for a name again, with an empty box.
 - Check that live updates arrive and that a phone reconnects after its screen locks.
 
 The landing page at `https://<domain>` now lists your game.
