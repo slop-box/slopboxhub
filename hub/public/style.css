@@ -62,7 +62,14 @@ header {
   margin-bottom: 1.5rem;
   padding-bottom: 1.1rem;
   border-bottom: 1px solid var(--card-edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
+/* "I'm a TV" in the header: takes a TV from <domain>/ to <domain>/tv. app.js shows it. */
+.tv-link[hidden] { display: none; }
+.tv-link { flex: 0 0 auto; width: auto; white-space: nowrap; }
 
 h1 {
   margin: 0;

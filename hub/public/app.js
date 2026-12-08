@@ -9,6 +9,12 @@
   // phone is the only place it can start one.
   var onTv = /^\/tv\/?$/.test(location.pathname);
 
+  // "I'm a TV" sends a TV that opened <domain>/ to <domain>/tv. Not shown on /tv itself, or on
+  // anything that looks like a phone (a phone UA, or a small touch screen).
+  var likelyPhone = /iPhone|iPod|Android.+Mobile|Windows Phone|Mobi/i.test(navigator.userAgent) ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse) and (max-width: 600px)').matches);
+  if (!onTv && !likelyPhone) document.getElementById('tv-link').hidden = false;
+
   // Each game lives at https://<id>.<this host>.
   function gameUrl(id, page) {
     return location.protocol + '//' + id + '.' + location.host + (page || '/');
