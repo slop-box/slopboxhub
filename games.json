@@ -34,7 +34,7 @@
   {
     "id": "troughstars",
     "name": "Trough Stars",
-    "players": "2–10",
+    "players": "2–12",
     "tags": ["tv-required", "phone-each"],
     "blurb": "Feed celebrity pigs mystery scraps, bet on the race, then scream at the pigs.",
     "repo": "https://github.com/slop-box/troughstars"
