@@ -38,5 +38,13 @@
     "tags": ["tv-required", "phone-each"],
     "blurb": "Feed celebrity pigs mystery scraps, bet on the race, then scream at the pigs.",
     "repo": "https://github.com/slop-box/troughstars"
+  },
+  {
+    "id": "dungeonmayhem",
+    "name": "Dungeon Mayhem",
+    "players": "2–12",
+    "tags": ["tv-required", "phone-each", "beta"],
+    "blurb": "Adventurers race to escape the dungeon while their friends set the traps.",
+    "repo": "https://github.com/slop-box/dungeonmayhem"
   }
 ]
