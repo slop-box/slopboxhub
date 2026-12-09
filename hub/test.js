@@ -17,6 +17,7 @@ const PORT = 8798;
 const PORT2 = 8799;
 const WATCHTOWER_PORT = 8797;
 const CADDY_PORT = 8796;
+const GITHUB_PORT = 8795;
 let BASE = `http://127.0.0.1:${PORT}`;
 const DOMAIN = 'example.com';
 const ORIGIN = `https://${DOMAIN}`;
@@ -76,6 +77,7 @@ function startHub(port, env) {
     env: Object.assign({}, process.env, {
       PORT: String(port), SLOPBOX_DOMAIN: DOMAIN, SLOPBOX_GATE_SECRET: 'test-secret',
       ROOMS_PROXY: 'http://127.0.0.1:9', // nothing listens there, so room lookups fail fast
+      GITHUB_API_URL: 'http://127.0.0.1:9', GIT_SHA: '', // never the real GitHub
     }, env),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -108,6 +110,7 @@ async function main() {
     for (const h of hubs) h.proc.kill();
     if (watchtower) watchtower.close();
     if (caddy) caddy.close();
+    if (github) github.close();
     for (const d of [dataDir, dataDir2]) fs.rmSync(d, { recursive: true, force: true });
   }
 }
@@ -327,9 +330,19 @@ function startWatchtower() {
 //   quickpic  one room       current  two rooms, plus junk the hub must drop
 //   broken    a server error slow     doesn't have /rooms yet
 const ROOMS = { quickpic: ['ABCD'], current: ['BCDF', 'ghjk', 'NOPE5', 42] };
+// /healthz skips the gate, like the real Caddy. Each game reports its commit differently:
+//   quickpic  a full hash GitHub knows    current  DebateBros-style sha-<short hash>, GitHub knows it
+//   slow      a hash GitHub doesn't know  broken   "dev" (no commit)    scoreboard  no answer
+const QUICKPIC_SHA = '1234567890abcdef1234567890abcdef12345678';
+const HEALTH = { quickpic: QUICKPIC_SHA, current: 'sha-c0ffee1', slow: 'deadbeef'.repeat(5), broken: 'dev' };
 function startCaddy() {
   caddy = http.createServer((req, res) => {
     const id = String(req.headers.host).split('.')[0];
+    if (req.url === '/healthz') {
+      if (!HEALTH[id]) { res.writeHead(502); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true, version: HEALTH[id] }));
+    }
     if (!/slopbox_pass=/.test(req.headers.cookie || '')) { res.writeHead(403); return res.end(); }
     // POST /rooms/<code>/close: quickpic and current can close rooms; the others can't yet.
     const close = req.method === 'POST' && /^\/rooms\/([A-Z]{4})\/close$/.exec(req.url);
@@ -350,7 +363,31 @@ function startCaddy() {
   return new Promise((r) => caddy.listen(CADDY_PORT, '127.0.0.1', r));
 }
 
+// Fake GitHub API: GET /repos/<owner>/<repo>/commits/<sha> for the commits it knows. Counts calls,
+// so the test can check that each commit is only looked up once.
+const HUB_SHA = 'abcdef0123456789abcdef0123456789abcdef01';
+const COMMITS = {
+  [`slop-box/QuickPic@${QUICKPIC_SHA}`]: { message: 'Bigger <brushes>\n\nLonger body that the admin page skips.', date: '2026-12-01T10:00:00Z' },
+  'slop-box/current@c0ffee1': { sha: 'c0ffee1' + '0'.repeat(33), message: 'Fix the lobby', date: '2026-11-30T09:00:00Z' },
+  [`slop-box/slopboxhub@${HUB_SHA}`]: { message: 'Hub: show versions', date: '2026-12-08T12:00:00Z' },
+};
+let github;
+const githubCalls = [];
+function startGithub() {
+  github = http.createServer((req, res) => {
+    const m = /^\/repos\/([\w.-]+\/[\w.-]+)\/commits\/([0-9a-f]+)$/.exec(req.url);
+    githubCalls.push(req.url);
+    const c = m && COMMITS[`${m[1]}@${m[2]}`];
+    if (!c) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"message":"Not Found"}'); }
+    const sha = c.sha || m[2];
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ sha, html_url: `https://github.com/${m[1]}/commit/${sha}`, commit: { message: c.message, committer: { date: c.date } } }));
+  });
+  return new Promise((r) => github.listen(GITHUB_PORT, '127.0.0.1', r));
+}
+
 const HUB2_ENV = {
+  GITHUB_API_URL: `http://127.0.0.1:${GITHUB_PORT}`, GIT_SHA: HUB_SHA,
   SLOPBOX_ADMIN_PASSWORD: PASSWORD, DATA_DIR: dataDir2,
   SLOPBOX_DEPLOY_TOKEN: DEPLOY_TOKEN, WATCHTOWER_API_TOKEN: WATCHTOWER_TOKEN,
   WATCHTOWER_URL: `http://127.0.0.1:${WATCHTOWER_PORT}`, DEPLOY_WAIT_SECONDS: '1',
@@ -367,10 +404,12 @@ async function updateTests() {
   BASE = `http://127.0.0.1:${PORT2}`;
   const gamesFile = path.join(dataDir2, 'games.json');
   fs.writeFileSync(gamesFile, JSON.stringify(['scoreboard', 'quickpic', 'current', 'broken', 'slow']
-    .map((id) => ({ id, name: id, tags: ['no-tv', 'phone-each'], blurb: 'test' }))));
+    .map((id) => ({ id, name: id, tags: ['no-tv', 'phone-each'], blurb: 'test',
+      repo: `https://github.com/slop-box/${id === 'quickpic' ? 'QuickPic' : id}` }))));
   HUB2_ENV.GAMES_FILE = gamesFile;
   await startWatchtower();
   await startCaddy();
+  await startGithub();
   currentHub = startHub(PORT2, HUB2_ENV);
   await waitForHub();
 
@@ -428,6 +467,22 @@ async function updateTests() {
     assert.ok(page.includes('<strong>broken</strong><span class="muted">Didn’t answer'));
     assert.doesNotMatch(page, /NOPE5/);
     assert.match(page, /name="code" value="ABCD"><button class="link-button close-room"/);
+  });
+
+  await step("versions: the Updates panel shows each game's commit and its message", async () => {
+    const page = await (await get('/admin', { Cookie: admin })).text();
+    const row = (id) => (page.match(new RegExp(`<li><strong>${id}</strong>.*?</li>`, 'g')) || []).pop() || '';
+    assert.ok(row('quickpic').includes(`<span>Version <a class="text-link sha" href="https://github.com/slop-box/QuickPic/commit/${QUICKPIC_SHA}" title="${QUICKPIC_SHA}">1234567</a>, committed <time data-when="${Date.parse('2026-12-01T10:00:00Z')}"></time></span>`), row('quickpic'));
+    assert.ok(row('quickpic').includes('<q class="commit-message">Bigger &lt;brushes&gt;</q>'), 'first line only, escaped');
+    assert.match(row('current'), /Version <a [^>]*>c0ffee1<\/a>.*Fix the lobby/, 'sha-<hash> works');
+    assert.ok(row('slow').includes(`href="https://github.com/slop-box/slow/commit/${'deadbeef'.repeat(5)}"`), 'GitHub didn\'t know it: still a link');
+    assert.doesNotMatch(row('slow'), /commit-message/, 'no message line');
+    assert.match(row('broken'), /Didn’t report its version/);
+    assert.match(row('scoreboard'), /Didn’t report its version/);
+    assert.match(page, /<strong>Hub \(this page\)<\/strong><span>Version <a [^>]*>abcdef0<\/a>.*Hub: show versions/);
+    const calls = githubCalls.length;
+    await get('/admin', { Cookie: admin });
+    assert.equal(githubCalls.length, calls, 'each commit is looked up once, and an unknown one not again right away');
   });
 
   await step('rooms: the host can close a room from the admin page', async () => {

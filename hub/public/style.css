@@ -298,6 +298,8 @@ footer p { margin: 0.25rem 0; }
 .updates span span { display: inline; font-size: inherit; }
 .updates .warn { color: var(--warn); }
 .updates .error { color: var(--danger); font-weight: 600; }
+.updates .sha { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.updates .commit-message { display: block; color: var(--text); overflow-wrap: anywhere; }
 
 /* Only show the remote hint on big screens, where a TV is likely. */
 .remote-hint { display: none; }

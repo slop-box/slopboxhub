@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const { createGate } = require('./gate');
 const { createUpdates } = require('./updates');
 const { createRooms, CODE_RE } = require('./rooms');
+const { createVersions } = require('./versions');
 
 const PORT = Number(process.env.PORT) || 8080;
 const DOMAIN = (process.env.SLOPBOX_DOMAIN || '').trim().toLowerCase();
@@ -60,6 +61,15 @@ const rooms = createRooms({
   cookie: () => (gate.phase() === 'closed' ? '' : `slopbox_pass=${encodeURIComponent(gate.newPass())}`),
   // Shared with every game, so the host can close a room from the admin page (GAME_CONTRACT.md, Rooms).
   token: ROOMS_TOKEN,
+});
+// Which commit each game runs, for the admin page: the game's /healthz through Caddy (no gate pass
+// needed), then the commit's message and date from GitHub. No token, so private repos get no message;
+// GitHub allows 60 lookups an hour, and each commit is only looked up once.
+const HUB_REPO = process.env.HUB_REPO || 'https://github.com/slop-box/slopboxhub';
+const versions = createVersions({
+  proxy: ROOMS_PROXY,
+  hostFor: (id) => `${id}.${DOMAIN || 'localhost'}`,
+  githubApi: (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, ''),
 });
 // Each game lives at <scheme>://<id>.<hub host>.
 const gameOrigin = (id) => ORIGIN.replace('://', `://${id}.`);
@@ -284,7 +294,11 @@ function adminPage(req, res, url) {
       : 'Nobody can reach the games.';
   const btn = (action, text, cls = '') => `<form method="post" action="/admin/${action}"><button class="btn ${cls}" type="submit">${text}</button></form>`;
   const list = loadGames().list;
-  Promise.all(list.map((g) => rooms.codes(g.id))).then((codes) => send(res, 200, TYPES['.html'], page('Slop Box host', `
+  const running = Promise.all([
+    ...list.map((g) => versions.info(g.id, g.repo)),
+    versions.info('hub', HUB_REPO, GIT_SHA),
+  ]);
+  Promise.all([Promise.all(list.map((g) => rooms.codes(g.id))), running]).then(([codes, vers]) => send(res, 200, TYPES['.html'], page('Slop Box host', `
   <section class="panel">
     <p class="status status-${s.phase}">${label}</p>
     <p>${detail}</p>
@@ -295,7 +309,7 @@ function adminPage(req, res, url) {
     <p class="muted">Close now also stops games already in progress.</p>
   </section>
 ${roomsPanel(s.phase, list, codes, url)}
-${updatesPanel(btn)}
+${updatesPanel(btn, vers)}
   <div class="muted links"><a class="text-link" href="/">Back to the games</a> · <form class="inline" method="post" action="/admin/logout"><button class="link-button" type="submit">Log out</button></form></div>`, ['/status.js'])));
 }
 
@@ -340,16 +354,28 @@ function roomsPanel(phase, list, codes, url) {
   </section>`;
 }
 
-// Admin page: each game's last update, skipped scheduled updates, its latest manual deploy, and the
-// switch that blocks manual deploys during a party.
-function updatesPanel(btn) {
+// One game's running commit for the Updates panel: the short hash (linked to the commit on GitHub) with
+// the commit date, then the first line of its message. Private repos have neither date nor message.
+// v is from versions.info().
+function versionLines(v) {
+  if (!v) return ['<span class="muted">Didn’t report its version</span>'];
+  const short = esc(v.sha.slice(0, 7));
+  const hash = v.url ? `<a class="text-link sha" href="${esc(v.url)}" title="${esc(v.sha)}">${short}</a>` : `<code class="sha" title="${esc(v.sha)}">${short}</code>`;
+  const date = v.date ? `, committed <time data-when="${v.date}"></time>` : '';
+  return [`Version ${hash}${date}`, ...(v.message ? [`<q class="commit-message">${esc(v.message)}</q>`] : [])];
+}
+
+// Admin page: each game's running version, last update, skipped scheduled updates, its latest manual
+// deploy, and the switch that blocks manual deploys during a party. vers lines up with the rows.
+function updatesPanel(btn, vers = []) {
   const when = (ts) => `<time data-when="${ts}"></time>`;
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const DEPLOY_TEXT = { running: 'running now', updated: 'updated', current: 'nothing to update', failed: 'failed' };
   const rows = [...loadGames().list.map((g) => ({ id: g.id, name: g.name || g.id })), { id: 'hub', name: 'Hub (this page)' }]
-    .map(({ id, name }) => {
+    .map(({ id, name }, i) => {
       const u = updates.info(id);
       const lines = [];
+      lines.push(...versionLines(vers[i]));
       lines.push(u.last ? `Last update: ${when(u.last.at)}, ${u.last.kind}` : 'No updates recorded yet');
       if (u.skipped) {
         lines.push(`<span class="warn">Skipped ${plural(u.skipped.count, 'time')} while games were open, most recently ${when(u.skipped.last)}.` +
