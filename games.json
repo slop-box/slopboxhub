@@ -20,7 +20,7 @@
     "name": "Scoreboard",
     "players": "1+",
     "tags": ["tv-optional", "phones-1"],
-    "blurb": "No rules, just scores: keep score for any game on your phone and show it on the TV.",
+    "blurb": "Keep score for any game on your phone and show it on the TV.",
     "repo": "https://github.com/slop-box/scoreboard"
   },
   {

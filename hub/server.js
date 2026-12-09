@@ -260,7 +260,7 @@ function closedPage(req, res, url) {
   send(res, 200, TYPES['.html'], page('Slop Box is closed', `
   <section class="panel" data-next="${esc(next)}">
     <h2>Games are closed</h2>
-    <p>The host opens them at the start of a party. This page lets you in as soon as they do.</p>
+    <p>This page lets you in once the host opens them.</p>
     <p class="muted">Hosting? <a class="text-link" href="/admin">Log in</a></p>
   </section>`, ['/status.js']));
 }
@@ -290,7 +290,7 @@ function adminPage(req, res, url) {
   const detail = s.phase === 'open'
     ? `Open until <time data-ts="${ts(s.openUntil)}"></time> (<span data-left="${ts(s.openUntil)}"></span> left).`
     : s.phase === 'grace'
-      ? `New players can’t join. Devices already playing can finish until <time data-ts="${ts(s.graceUntil)}"></time>.`
+      ? `New players can’t join. Current players can finish until <time data-ts="${ts(s.graceUntil)}"></time>.`
       : 'Nobody can reach the games.';
   const btn = (action, text, cls = '') => `<form method="post" action="/admin/${action}"><button class="btn ${cls}" type="submit">${text}</button></form>`;
   const list = loadGames().list;
@@ -319,7 +319,7 @@ ${updatesPanel(btn, vers)}
 const CLOSE_RESULT = {
   closed: (code, name) => `<p class="status status-open">Closed ${code} in ${name}</p>`,
   gone: (code, name) => `<p class="muted">${code} in ${name} was already closed.</p>`,
-  failed: (code, name) => `<p class="error">${name} didn’t close ${code}. It may not support closing rooms yet, or SLOPBOX_ROOMS_TOKEN doesn’t match.</p>`,
+  failed: (code, name) => `<p class="error">${name} didn’t close ${code}. Either it can’t close rooms yet, or SLOPBOX_ROOMS_TOKEN doesn’t match.</p>`,
   off: () => '<p class="error">Closing rooms is off: SLOPBOX_ROOMS_TOKEN isn’t set on the hub.</p>',
 };
 function roomsPanel(phase, list, codes, url) {
@@ -339,7 +339,7 @@ function roomsPanel(phase, list, codes, url) {
   const note = phase === 'closed'
     ? '<p class="muted">Games are closed, so the hub can’t ask them for rooms.</p>'
     : !ROOMS_PROXY ? '<p class="muted">Room lookups are off: ROOMS_PROXY isn’t set (see the hub’s README).</p>'
-      : `<p>${total === 1 ? '1 room is' : `${total} rooms are`} open. Refresh to update.${ROOMS_TOKEN && total ? ' Close ends a room for everyone in it.' : ''}</p>`;
+      : `<p>${total === 1 ? '1 room is' : `${total} rooms are`} open. Refresh to update.${ROOMS_TOKEN && total ? ' Close ends a room for everyone.' : ''}</p>`;
   // The result of a Close button, from the redirect back here: ?closed=<result>&game=<id>&code=<code>.
   const closed = url.searchParams.get('closed');
   const result = Object.prototype.hasOwnProperty.call(CLOSE_RESULT, closed) && CLOSE_RESULT[closed];
@@ -378,8 +378,8 @@ function updatesPanel(btn, vers = []) {
       lines.push(...versionLines(vers[i]));
       lines.push(u.last ? `Last update: ${when(u.last.at)}, ${u.last.kind}` : 'No updates recorded yet');
       if (u.skipped) {
-        lines.push(`<span class="warn">Skipped ${plural(u.skipped.count, 'time')} while games were open, most recently ${when(u.skipped.last)}.` +
-          ' It updates at Watchtower’s next run after games close.</span>');
+        lines.push(`<span class="warn">Skipped ${plural(u.skipped.count, 'time')} while games were open, last ${when(u.skipped.last)}.` +
+          ' It updates after they close.</span>');
       }
       const d = u.deploy;
       if (d) {
@@ -394,17 +394,17 @@ function updatesPanel(btn, vers = []) {
   const forcing = loadGames().list.some((g) => { const d = updates.info(g.id).deploy; return d && d.forced && d.state === 'running'; });
   const force = !WATCHTOWER_TOKEN ? ''
     : forcing ? '<p class="status status-grace">Force deploy is running</p><p>Refresh to see how it went.</p>'
-    : '<p><strong>Force deploy</strong> updates every game that has a new image, right now, even while games are open. Rooms in those games close first, which sends their players back to the Slop Box page. Games that are already up to date keep going. It doesn’t update the hub.</p>';
+    : '<p><strong>Force deploy</strong> updates every game with a new image now, even mid-party. Their rooms close first, sending players back to Slop Box. Up-to-date games and the hub are left alone.</p>';
   const buttons = [
     WATCHTOWER_TOKEN && !forcing ? btn('force-deploy', 'Force deploy') : '',
     off ? '' : updates.blocked ? btn('allow-deploys', 'Allow manual deploys') : btn('block-deploys', 'Block manual deploys', 'secondary'),
   ].join('');
   return `  <section class="panel" id="updates">
     <h2>Updates</h2>
-    <p>While games are open, and for the grace period after, Watchtower skips its scheduled updates of Slop Box games. It catches up on a later run.</p>
+    <p>Watchtower skips Slop Box games while they’re open or in their grace period, then catches up.</p>
     ${off ? `<p class="muted">${WATCHTOWER_TOKEN ? 'Devs’ <strong>Deploy now</strong> is off' : 'Manual deploys are off'}. To turn ${WATCHTOWER_TOKEN ? 'it' : 'them'} on, see “Manual deploys” in the hub’s README.</p>`
-      : updates.blocked ? '<p class="status status-grace">Manual deploys are blocked</p><p>Devs’ <strong>Deploy now</strong> runs fail until you allow them again.</p>'
-      : '<p>Devs can still restart their own game with <strong>Deploy now</strong>, even during a party.</p>'}
+      : updates.blocked ? '<p class="status status-grace">Manual deploys are blocked</p><p>Devs’ <strong>Deploy now</strong> fails until you allow it again.</p>'
+      : '<p>Devs can still restart their game with <strong>Deploy now</strong>, even mid-party.</p>'}
     ${force}
     <ul class="updates">${rows.join('')}</ul>
     ${buttons ? `<div class="row">${buttons}</div>` : ''}

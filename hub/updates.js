@@ -99,8 +99,8 @@ function createUpdates({ dataDir, gatePhase, watchtowerUrl, watchtowerToken, now
             if (d.hookAt) Object.assign(d, { state: 'updated', message: 'Updated. Watchtower pulled the new image and restarted it.' });
             else Object.assign(d, {
               state: 'current',
-              message: 'Nothing to update: Watchtower didn’t run the update hook, so the server already had this image. ' +
-                '(If it should have updated, check that Watchtower has WATCHTOWER_LIFECYCLE_HOOKS=true.)',
+              message: 'Nothing to update: the server already had this image. ' +
+                '(If it should have, check Watchtower has WATCHTOWER_LIFECYCLE_HOOKS=true.)',
             });
           }
         } catch (e) {
