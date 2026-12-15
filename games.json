@@ -46,5 +46,13 @@
     "tags": ["tv-required", "phone-each", "beta"],
     "blurb": "Adventurers race to escape the dungeon while their friends set the traps.",
     "repo": "https://github.com/slop-box/dungeonmayhem"
+  },
+  {
+    "id": "huedunnit",
+    "name": "Hue Dunnit",
+    "players": "1–12",
+    "tags": ["tv-required", "phone-each", "beta"],
+    "blurb": "A famous picture lost its color. Rebuild it on your phone. Closest shade wins.",
+    "repo": "https://github.com/slop-box/huedunnit"
   }
 ]
