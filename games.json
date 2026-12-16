@@ -54,5 +54,13 @@
     "tags": ["tv-required", "phone-each", "beta"],
     "blurb": "A famous picture lost its color. Rebuild it on your phone. Closest shade wins.",
     "repo": "https://github.com/slop-box/huedunnit"
+  },
+  {
+    "id": "outlaw-poker",
+    "name": "Outlaw Poker",
+    "players": "2–10",
+    "tags": ["tv-required", "phone-each", "beta"],
+    "blurb": "Play Texas Hold'em with a secret way to cheat each hand. Can you catch your friends?",
+    "repo": "https://github.com/slop-box/OutlawPoker"
   }
 ]
