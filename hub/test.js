@@ -12,6 +12,7 @@ const os = require('os');
 const path = require('path');
 const assert = require('assert');
 const { createGate } = require('./gate');
+const { createUpdates } = require('./updates');
 
 const PORT = 8798;
 const PORT2 = 8799;
@@ -99,6 +100,7 @@ let caddy = null;
 async function main() {
   try {
     await adminExpiryTest();
+    await sawVersionTest();
     await gateTests();
     await updateTests();
     console.log(`PASS (${passed} checks)`);
@@ -127,6 +129,41 @@ async function adminExpiryTest() {
     t += 2 * 60e3;
     assert.ok(!gate.adminValid(session));
   });
+}
+
+// Updates the hook never sees, noticed from the commit each game reports. Uses a fake clock.
+async function sawVersionTest() {
+  let t = 1e12;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slopbox-hub-test-'));
+  const make = () => createUpdates({ dataDir: dir, gatePhase: () => 'closed', now: () => t });
+  try {
+    await step('last update: a new game and updates by hand count, the same commit and hook updates don\'t count twice', async () => {
+      let u = make();
+      u.sawVersion('game', 'aaaaaaa');
+      assert.deepEqual(u.info('game').last, { at: t, kind: 'first seen' });
+      const added = t;
+      t += 3600e3;
+      u = make(); // a hub restart
+      u.sawVersion('game', 'aaaaaaa');
+      u.sawVersion('game', 'a'.repeat(40)); // the same commit in full
+      assert.equal(u.info('game').last.at, added);
+      u.sawVersion('game', 'b'.repeat(40));
+      assert.deepEqual(u.info('game').last, { at: t, kind: 'by hand' });
+      t += 3600e3;
+      u.allowed('game');
+      const hook = t;
+      t += 60e3;
+      u.sawVersion('game', 'c'.repeat(40));
+      assert.deepEqual(u.info('game').last, { at: hook, kind: 'scheduled' });
+      // A game updated before the hub tracked commits keeps its date.
+      u.allowed('old');
+      t += 3600e3;
+      u.sawVersion('old', 'd'.repeat(40));
+      assert.equal(u.info('old').last.kind, 'scheduled');
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 async function gateTests() {
@@ -390,7 +427,7 @@ const HUB2_ENV = {
   GITHUB_API_URL: `http://127.0.0.1:${GITHUB_PORT}`, GIT_SHA: HUB_SHA,
   SLOPBOX_ADMIN_PASSWORD: PASSWORD, DATA_DIR: dataDir2,
   SLOPBOX_DEPLOY_TOKEN: DEPLOY_TOKEN, WATCHTOWER_API_TOKEN: WATCHTOWER_TOKEN,
-  WATCHTOWER_URL: `http://127.0.0.1:${WATCHTOWER_PORT}`, DEPLOY_WAIT_SECONDS: '1',
+  WATCHTOWER_URL: `http://127.0.0.1:${WATCHTOWER_PORT}`, DEPLOY_WAIT_SECONDS: '1', VERSION_CHECK_SECONDS: '0.2',
   ROOMS_PROXY: `http://127.0.0.1:${CADDY_PORT}`, SLOPBOX_ROOMS_TOKEN: ROOMS_TOKEN,
 };
 
@@ -595,6 +632,17 @@ async function updateTests() {
     const ids = (await (await get('/games.json')).json()).map((g) => g.id);
     // slow and quickpic went live through the update lock (slow later); current and broken never did.
     assert.deepEqual(ids, ['slow', 'quickpic', 'current', 'broken', 'scoreboard']);
+  });
+
+  await step('landing page order: a new game goes first without the update hook', async () => {
+    HEALTH.broken = 'feedface'.repeat(5); // it had never reported a commit
+    let ids;
+    for (let i = 0; i < 30; i++) {
+      ids = (await (await get('/games.json')).json()).map((g) => g.id);
+      if (ids[0] === 'broken') break;
+      await sleep(100);
+    }
+    assert.deepEqual(ids, ['broken', 'slow', 'quickpic', 'current', 'scoreboard']);
   });
 
   await step('force deploy: updates only games with a new image, closing their rooms first', async () => {

@@ -10,10 +10,14 @@ const fs = require('fs');
 const path = require('path');
 
 const DEPLOY_TIMEOUT_MS = 10 * 60e3;
+// A new version seen this soon after the hook let an update through is that update.
+const HOOK_GRACE_MS = 10 * 60e3;
 
 function createUpdates({ dataDir, gatePhase, watchtowerUrl, watchtowerToken, now = Date.now }) {
   // games[id] = {
-  //   last:    { at, kind: 'scheduled' | 'manual' }  the last time the hook let an update through
+  //   last:    { at, kind }  the last update: 'scheduled' or 'manual' when the hook let it through,
+  //            'by hand' or 'first seen' when only sawVersion() noticed it
+  //   version: the commit the game last reported
   //   skipped: { count, first, last }                scheduled updates skipped since then
   //   deploy:  { state, started, finished, message, hookAt, forced?, roomsClosed? }  the latest manual deploy
   //            (forced: the host's Force deploy; roomsClosed: rooms the hub closed just before the restart)
@@ -69,6 +73,22 @@ function createUpdates({ dataDir, gatePhase, watchtowerUrl, watchtowerToken, now
     delete g.skipped;
     save();
     return { ok: true, reason };
+  }
+
+  // The commit a game is running. Catches what the hook can't: a new game's first start, and updates
+  // by hand (docker compose pull).
+  function sawVersion(id, sha, at = now()) {
+    const g = entry(id);
+    const old = g.version;
+    if (old === sha) return;
+    g.version = sha;
+    // A short hash and the full one can be the same commit.
+    const changed = old ? !(old.startsWith(sha) || sha.startsWith(old)) : !g.last;
+    if (changed && !(g.last && at - g.last.at < HOOK_GRACE_MS)) {
+      g.last = { at, kind: old ? 'by hand' : 'first seen' };
+      delete g.skipped;
+    }
+    save();
   }
 
   // Ask Watchtower to update these images now, in one run: targets is [{ id, image }]. Resolves with
@@ -129,6 +149,7 @@ function createUpdates({ dataDir, gatePhase, watchtowerUrl, watchtowerToken, now
 
   return {
     allowed,
+    sawVersion,
     deploy,
     deployMany,
     roomsClosed,

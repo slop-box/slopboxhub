@@ -70,9 +70,9 @@ Pushing to a game's `main` publishes its image, and Watchtower picks it up on it
 
 Each container in the compose file has a pre-update hook label that asks the hub `/update-allowed?id=<id>`. The hook exits `75` ("skip this time") unless the hub says yes, or if the hub doesn't answer.
 
-The admin page's **Updates** panel shows each game's running version (short commit hash linked to GitHub, commit date and message), its last update, and scheduled updates skipped while games were open.
+The admin page's **Updates** panel shows each game's running version (short commit hash linked to GitHub, commit date and message), its last update (new games and updates by hand included), and scheduled updates skipped while games were open.
 
-The hub reads the commit from each game's `/healthz` (which skips the gate), then the message and date from the GitHub API using the game's `repo` in `games.json`, once per commit. With no GitHub token, only public repos get a message and date; private ones show the hash alone. A game that reports no commit shows "Didn't report its version".
+The hub reads the commit from each game's `/healthz` (which skips the gate) every minute. For the panel, it gets the message and date from the GitHub API using the game's `repo` in `games.json`, once per commit. With no GitHub token, only public repos get a message and date; private ones show the hash alone. A game that reports no commit shows "Didn't report its version".
 
 **Setting up the lock** (once): add `WATCHTOWER_LIFECYCLE_HOOKS=true` to Watchtower's settings. Its schedule is unchanged, and containers without a hook label update as before.
 

@@ -1,5 +1,5 @@
 'use strict';
-// Which commit each game is running, for the admin page's Updates panel.
+// Which commit each game is running, for the admin page's Updates panel and the landing page's order.
 //
 // Every game answers GET /healthz with {"ok":true,"version":"<commit>"} (GAME_CONTRACT.md, rule 7).
 // The hub asks through Caddy with the game's Host header. Caddy lets /healthz past the party gate,
@@ -100,7 +100,7 @@ function createVersions({
     return { sha: head, message: null, date: null, url: path && head.length === 40 ? `https://github.com/${path}/commit/${head}` : null };
   }
 
-  return { info, repoPath };
+  return { info, repoPath, askHealth };
 }
 
 module.exports = { createVersions };

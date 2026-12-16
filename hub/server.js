@@ -208,8 +208,8 @@ function loadGames() {
   }
   return games;
 }
-// The landing page's order: the game whose new version went live most recently comes first (its
-// last update through the update lock, as on the admin page). Games with no update recorded follow,
+// The landing page's order: the game whose new version went live most recently comes first (its last
+// update, as on the admin page). Games with no update recorded follow,
 // in games.json order. ALWAYS_LAST games go at the very end, whatever their updates.
 const ALWAYS_LAST = ['scoreboard'];
 function gamesBody() {
@@ -217,6 +217,14 @@ function gamesBody() {
   const list = loadGames().list.slice().sort((a, b) =>
     (ALWAYS_LAST.includes(a.id) - ALWAYS_LAST.includes(b.id)) || (lastUpdate(b) - lastUpdate(a))); // sort keeps ties in file order
   return JSON.stringify(list);
+}
+// Notes the commit each game is running, so updates that skip the update lock's hook count too.
+const VERSION_CHECK_MS = (Number(process.env.VERSION_CHECK_SECONDS) || 60) * 1000;
+async function checkVersions() {
+  const list = loadGames().list;
+  const shas = await Promise.all(list.map((g) => versions.askHealth(g.id)));
+  const at = Date.now(); // one time for the whole check, so ties keep games.json order
+  list.forEach((g, i) => { if (shas[i]) updates.sawVersion(g.id, shas[i], at); });
 }
 // Everything /deploy may update: each game in games.json, plus the hub's own image.
 const deployable = (id) => id === 'hub' || loadGames().list.some((g) => g.id === id);
@@ -602,6 +610,10 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, () => {
   gamesBody();
+  if (ROOMS_PROXY) {
+    checkVersions();
+    setInterval(checkVersions, VERSION_CHECK_MS);
+  }
   console.log(`Slop Box hub on :${PORT} for ${ORIGIN} (games from ${GAMES_FILE}); games are ${gate.phase()}`);
   if (!ROOMS_PROXY) console.log('ROOMS_PROXY isn\'t set, so room counts are off and "Join Room" just opens each game.');
 });
