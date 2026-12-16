@@ -64,6 +64,11 @@ http://huedunnit.{$SLOPBOX_DOMAIN} {
 	reverse_proxy huedunnit:3000
 }
 
+http://outlaw-poker.{$SLOPBOX_DOMAIN} {
+	import gate
+	reverse_proxy outlaw-poker:3000
+}
+
 # Anything else under the domain (typos, removed games) goes to the hub.
 http:// {
 	redir https://{$SLOPBOX_DOMAIN} 302
