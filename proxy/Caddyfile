@@ -69,9 +69,9 @@ http://outlaw-poker.{$SLOPBOX_DOMAIN} {
 	reverse_proxy outlaw-poker:3000
 }
 
-http://marked-for-death.{$SLOPBOX_DOMAIN} {
+http://markedfordeath.{$SLOPBOX_DOMAIN} {
 	import gate
-	reverse_proxy marked-for-death:3000
+	reverse_proxy markedfordeath:3000
 }
 
 # Anything else under the domain (typos, removed games) goes to the hub.
