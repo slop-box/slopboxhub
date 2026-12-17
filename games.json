@@ -62,5 +62,13 @@
     "tags": ["tv-required", "phone-each", "beta"],
     "blurb": "Play Texas Hold'em with a secret way to cheat each hand. Can you catch your friends?",
     "repo": "https://github.com/slop-box/OutlawPoker"
+  },
+  {
+    "id": "marked-for-death",
+    "name": "Marked for Death",
+    "players": "4–8",
+    "tags": ["tv-required", "phone-each", "beta"],
+    "blurb": "Coming Soon. Gather your court in the lobby for this supernatural game of social deduction.",
+    "repo": "https://github.com/slop-box/MarkedForDeath"
   }
 ]
