@@ -310,7 +310,7 @@ Wait for a third game before pulling shared code (QR, rooms, reconnect) into a p
 - [ ] Give friends **Write** on the hub repo, so they can push branches and open pull requests.
 - [ ] Protect the hub's `main` with a repo ruleset (**Settings → Rules → Rulesets**; org rulesets need a paid plan). Require a pull request, 1 approval and code-owner review; block force pushes. Add yourself to the bypass list, since GitHub won't let you approve your own pull request and you're the only code owner.
 - [ ] Each game repo sets its own rules.
-- [ ] Once **Hub checks** has run, add it under **Require status checks to pass**. It's `.github/workflows/check.yml`: `scripts/check-config.js`, `caddy validate`, the hub tests and a public image for every game, on every pull request.
+- [ ] Once **Hub checks** has run, add it under **Require status checks to pass**. It's `.github/workflows/check.yml`: `scripts/check-config.js`, `caddy validate` and the hub tests, on every pull request.
 - [ ] Write `CONTRIBUTING.md` with the flow:
   1. Create a repo from `game-template` and set the id.
   2. Build and test with `npm start`.

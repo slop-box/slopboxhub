@@ -313,7 +313,6 @@ The **Hub checks** must pass before merging. They catch:
 - a Caddy block without `import gate`
 - a broken Caddyfile
 - a missing or unknown tag, or two of a one-only tag
-- an image that isn't published or isn't public (Section 4)
 
 The server owner is asked to review automatically.
 

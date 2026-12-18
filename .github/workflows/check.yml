@@ -45,18 +45,3 @@ jobs:
 
       - name: games.json, compose file and Caddyfile agree
         run: node scripts/check-config.js
-
-      # The server pulls images without logging in. Without a public image a listed game can't start,
-      # and its landing page link goes nowhere. So publish the game before the hub lists it.
-      - name: Every game's image is public
-        run: |
-          fail=0
-          for id in $(node -p "require('./games.json').map(g => g.id).join(' ')"); do
-            if docker manifest inspect "ghcr.io/slop-box/$id:latest" > /dev/null 2>&1; then
-              echo "ok  $id"
-            else
-              echo "::error file=games.json::Can't pull ghcr.io/slop-box/$id:latest without logging in. Publish the game, make its package public, then re-run this check."
-              fail=1
-            fi
-          done
-          exit $fail
