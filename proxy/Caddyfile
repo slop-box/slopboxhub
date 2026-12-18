@@ -64,9 +64,9 @@ http://huedunnit.{$SLOPBOX_DOMAIN} {
 	reverse_proxy huedunnit:3000
 }
 
-http://outlaw-poker.{$SLOPBOX_DOMAIN} {
+http://outlawpoker.{$SLOPBOX_DOMAIN} {
 	import gate
-	reverse_proxy outlaw-poker:3000
+	reverse_proxy outlawpoker:3000
 }
 
 http://markedfordeath.{$SLOPBOX_DOMAIN} {

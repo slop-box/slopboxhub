@@ -4,7 +4,7 @@ Every Slop Box game follows these rules, so the hub can run, route, gate and upd
 
 ## Identity
 
-1. **One id.** Lowercase letters, digits and hyphens, e.g. `quickpic`. `hub`, `www`, `caddy` and `cloudflared` are taken. The id is used everywhere:
+1. **One id.** Lowercase letters and digits, no hyphens, e.g. `quickpic`. `hub`, `www`, `caddy` and `cloudflared` are taken. The id is used everywhere:
 
    | Where | Value |
    |---|---|

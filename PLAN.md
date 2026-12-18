@@ -34,7 +34,7 @@ Both use root paths (`/style.css`, `/ws`, `/action`, `/qr`, `/assets/...`), so e
 - **GitHub org `slop-box`**: one repo per game, owned by its maker, plus the hub repo `slop-box/slopboxhub`.
 - **Hub repo**: compose file, Caddy config, landing page and gate, `games.json`, the game contract, the shared CI workflow.
 - **Game contract**: the rules a game follows to plug in.
-- **One name per game.** The **id** (lowercase letters, digits, hyphens) is also its subdomain, image, compose service and data volume (`<id>-data`). No mapping table.
+- **One name per game.** The **id** (lowercase letters and digits, no hyphens) is also its subdomain, image, compose service and data volume (`<id>-data`). No mapping table.
 
 ---
 
@@ -105,7 +105,7 @@ Example `games.json` entry (the `id` is the subdomain):
 
 `GAME_CONTRACT.md` sets the rules. Each is already true of QuickPic, DebateBros or both:
 
-1. **One id.** Lowercase letters, digits, hyphens. It's the subdomain, image, compose service and data volume.
+1. **One id.** Lowercase letters and digits, no hyphens. It's the subdomain, image, compose service and data volume.
 2. **One container**, built from a Dockerfile in the game's repo.
 3. **Listens on `$PORT`.** Any default; Caddy reaches containers by name on a shared network, not host ports.
 4. **Routes:** players start at `/`. A TV is optional; games that use one put it at `/tv` and tag themselves `tv-required` or `tv-optional`. Other device pages are allowed (QuickPic's `/draw`).

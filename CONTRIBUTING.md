@@ -43,9 +43,11 @@ You must be an org member to create a repo there and open a pull request on the 
 
 The **id** is your game's name everywhere: address (`<id>.<domain>`), image (`ghcr.io/slop-box/<id>`), server service and data volume (`<id>-data`).
 
-**Name the repo after the id, lowercase:** `slop-box/space-lawyers` for `space-lawyers`, so repo, image and address match. (QuickPic predates this.)
+**Make the id your game's name, lowercase, no spaces:** `spacelawyers` for Space Lawyers, like `troughstars` and `outlawpoker`.
 
-- Lowercase letters, digits and single hyphens.
+**Name the repo after the id, lowercase:** `slop-box/spacelawyers`, so repo, image and address match. (QuickPic predates this.)
+
+- Lowercase letters and digits only. No hyphens (`aviations-anonymous` predates this).
 - `hub`, `www`, `caddy` and `cloudflared` are taken.
 - Not already in `games.json`.
 
@@ -350,7 +352,9 @@ How the game runs on the server needs a hub pull request:
 - more memory
 - renaming or removing the game
 
-Code changes don't; just push to your repo.
+Code changes don't; push to your repo.
+
+**Renaming:** change the id in your publish workflow first, publish, and make the new package public. Then open the hub pull request. The old game keeps running until it merges.
 
 Saved data stays on the server:
 - **Removing a game** keeps its volume. The server owner can delete it with `docker volume rm slopboxhub_<id>-data`.
