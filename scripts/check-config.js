@@ -10,8 +10,6 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const TAGS = require(path.join(ROOT, 'hub', 'public', 'tags.js'));
 const ID_RE = /^[a-z0-9]+$/;
-// Ids from before hyphens were banned. Don't add to this list.
-const OLD_IDS = new Set(['aviations-anonymous']);
 // Services that aren't games. Game ids can't use these names either, or the compose service would clash.
 const INFRA = ['caddy', 'cloudflared', 'hub'];
 const RESERVED = new Set([...INFRA, 'www']);
@@ -46,7 +44,7 @@ const ids = [];
 games.forEach((g, i) => {
   const where = `entry ${i + 1}${g && g.id ? ` (${g.id})` : ''}`;
   if (!g || typeof g !== 'object' || Array.isArray(g)) return fail('games.json', `${where} must be an object`);
-  if (typeof g.id !== 'string' || !(ID_RE.test(g.id) || OLD_IDS.has(g.id))) return fail('games.json', `${where}: "id" must be lowercase letters and digits, no hyphens, e.g. "spacelawyers"`);
+  if (typeof g.id !== 'string' || !ID_RE.test(g.id)) return fail('games.json', `${where}: "id" must be lowercase letters and digits, no hyphens, e.g. "spacelawyers"`);
   if (RESERVED.has(g.id)) fail('games.json', `${where}: "${g.id}" is taken (${[...RESERVED].join(', ')} are reserved)`);
   if (ids.includes(g.id)) fail('games.json', `${where}: id "${g.id}" is listed twice`);
   ids.push(g.id);

@@ -47,7 +47,7 @@ The **id** is your game's name everywhere: address (`<id>.<domain>`), image (`gh
 
 **Name the repo after the id, lowercase:** `slop-box/spacelawyers`, so repo, image and address match. (QuickPic predates this.)
 
-- Lowercase letters and digits only. No hyphens (`aviations-anonymous` predates this).
+- Lowercase letters and digits only. No hyphens.
 - `hub`, `www`, `caddy` and `cloudflared` are taken.
 - Not already in `games.json`.
 

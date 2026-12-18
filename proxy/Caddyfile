@@ -44,9 +44,9 @@ http://scoreboard.{$SLOPBOX_DOMAIN} {
 	reverse_proxy scoreboard:3000
 }
 
-http://aviations-anonymous.{$SLOPBOX_DOMAIN} {
+http://aviationsanonymous.{$SLOPBOX_DOMAIN} {
 	import gate
-	reverse_proxy aviations-anonymous:3000
+	reverse_proxy aviationsanonymous:3000
 }
 
 http://troughstars.{$SLOPBOX_DOMAIN} {
