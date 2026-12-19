@@ -40,12 +40,12 @@
     "repo": "https://github.com/slop-box/troughstars"
   },
   {
-    "id": "dungeonmayhem",
-    "name": "Dungeon Mayhem",
+    "id": "dungeondorks",
+    "name": "Dungeon Dorks",
     "players": "2–12",
     "tags": ["tv-required", "phone-each", "beta"],
     "blurb": "Adventurers race to escape the dungeon while their friends set the traps.",
-    "repo": "https://github.com/slop-box/dungeonmayhem"
+    "repo": "https://github.com/slop-box/dungeondorks"
   },
   {
     "id": "huedunnit",

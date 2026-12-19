@@ -163,8 +163,8 @@ services:
     mem_limit: 512m
     cpus: 1.0
 
-  dungeonmayhem:
-    image: ghcr.io/slop-box/dungeonmayhem:latest
+  dungeondorks:
+    image: ghcr.io/slop-box/dungeondorks:latest
     restart: unless-stopped
     networks: [slopbox]
     environment:
@@ -173,7 +173,7 @@ services:
       net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.lifecycle.pre-update: >-
-        node -e "fetch('http://hub:8080/update-allowed?id=dungeonmayhem').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
+        node -e "fetch('http://hub:8080/update-allowed?id=dungeondorks').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
     mem_limit: 512m
     cpus: 1.0
 
