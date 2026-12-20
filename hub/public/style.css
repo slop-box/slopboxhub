@@ -125,6 +125,7 @@ h1 span { color: var(--accent); margin-left: 0.12em; }
   text-transform: lowercase; /* tags stay lowercase whatever games.json says */
 }
 .chips li.tag-beta { background: rgba(229, 168, 46, 0.22); color: #ffe2a8; }
+.chips li.dev { background: transparent; color: var(--muted); text-transform: none; } /* "by <dev>": names keep their case */
 
 .blurb { margin: 0 0 1rem; color: var(--muted); letter-spacing: 0.2px; }
 

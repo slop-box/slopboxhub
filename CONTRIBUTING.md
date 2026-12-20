@@ -72,6 +72,7 @@ npm run set-id -- <id>
 
 - `set-id` replaces the placeholder `my-game` in the workflow, `package.json` and the README's Section 5 snippets. Commit the result.
 - Then build your game. The template's README says which files hold the rules, phone screen and TV screen, and how to go phone-only.
+- The rules in [B's table](#b-bring-a-game-you-already-have) still apply as you build, especially **Name length** and **Timed text boxes**.
 - **Public or private:** either works. Public repos get unlimited Actions minutes; private ones share the org's 2,000 a month.
 
 If `gh repo create` fails with a permission error, ask the server owner to allow repo creation (**Org settings → Member privileges → Repository creation**). Option B needs it too.
@@ -99,6 +100,8 @@ GitHub redirects old URLs, so existing clones and links keep working. Or create 
 | Pages | Players start at `/`. A TV page, if any, is `/tv`. |
 | Rooms | Each game is a room with a 4-letter code; one server runs several. `GET /rooms` returns `{"rooms":["BKTZ"]}`. `/?room=<code>` opens that room's phone page; `/tv?new=1` (or `/?new=1` for phone-only) opens a new room. `POST /rooms/<code>/close` with `Authorization: Bearer <SLOPBOX_ROOMS_TOKEN>` closes a room so the host can end it from the admin page. |
 | Player names | A phone keeps its name only for its current room. Save the room code and name together on join. On `/?room=<code>` or a reload, rejoin under the saved name only if the code matches the saved room. Otherwise show the join screen with the code filled in and an **empty**, focused name box. Never reuse a name from an earlier room: phones get passed around. When the room closes or the player leaves, forget both. The template's `public/phone.js` does this. |
+| Name length | 12 characters at most. Set `maxlength="12"` on the name box, and cut to 12 on the server too: `Array.from(name.trim()).slice(0, 12).join('')`. Check that `WWWWWWWWWWWW` fits everywhere a name shows. |
+| Timed text boxes | When the timer ends, submit what's typed, as if the player pressed Submit. Never lose typed words to the clock. The phone's timer can lag, so have the server wait about a second for late answers, or send drafts as players type. Your game decides what an empty answer means. |
 | Leave room | Every screen in a room has a **Leave room** button back to the Slop Box page (the game's address minus its first label). On the TV it closes the room for everyone. |
 | Saved data | Only in `/app/data`, read from `process.env.DATA_DIR` (default `/app/data`). If the game saves anything, the Dockerfile creates `/app/data` owned by the non-root user (as below), with no default files in it. |
 | Secrets | From environment variables only, never in the image (images are public). |
@@ -197,11 +200,13 @@ git switch -c add-<id>
   "players": "3–8",
   "tags": ["tv-required", "phone-each"],
   "blurb": "One sentence that makes people want to play.",
+  "dev": "Your Name",
   "repo": "https://github.com/slop-box/<id>"
 }
 ```
 - `players` is the card's first chip; write it lowercase (e.g. `"4+"`).
 - `tags`: pick from [Tags](#tags).
+- `dev` (optional): your name as players should see it, up to 24 characters. The card shows `by <dev>`.
 - Every card gets **Join Room** and **Start New Room** ([Rooms](GAME_CONTRACT.md#rooms)). **Start New Room** opens `/tv?new=1`, or `/?new=1` for `no-tv`.
 
 ### Tags
@@ -342,6 +347,20 @@ Your game now shows on `https://<domain>`.
 - **Running the workflow from another branch** (**Actions → Publish → Run workflow**) publishes that branch as `:latest`, picked up like any update. The next push to `main` replaces it.
 - **Deploy now** (in **Run workflow**) is off. It only publishes and prints a warning.
 - **Rolling back:** push a fix or revert to `main`. In a hurry, ask the server owner to pin the last good build (`:sha-<commit>`).
+
+## When the rules change
+
+New rules reach your game as an issue in its repo, labeled `slopbox-notice`.
+- Each says what to do and why. How your game does it is up to you.
+- Done: close it with a note on what changed. Doesn't fit your game: comment why, then close it.
+- The server owner tracks every game's issue from one hub issue.
+
+**Sending a notice** (server owner): in the same pull request as the rule, add `notices/<date>-<topic>.md`: a `# Title` line, then what to do and why. After it merges:
+```bash
+node scripts/send-notice.js notices/<file>.md --dry-run   # lists what it would open
+node scripts/send-notice.js notices/<file>.md
+```
+It opens an issue in each game's repo and the template, and a hub issue linking them. Rerun it when a game joins; repos that have the issue are skipped.
 
 ## Changing or removing your game on the server
 
