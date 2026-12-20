@@ -72,7 +72,7 @@
     SlopBoxTags.sorted(tags).forEach(function (t) {
       chips.appendChild(el('li', { 'class': 'tag-' + t.tag }, t.label));
     });
-    if (game.dev) chips.appendChild(el('li', { 'class': 'dev' }, 'by ' + game.dev));
+    if (game.dev) chips.appendChild(devChips[game.id] = el('li', { 'class': 'dev' }, 'by ' + game.dev));
     li.appendChild(chips);
 
     if (game.blurb) li.appendChild(el('p', { 'class': 'blurb' }, game.blurb));
@@ -192,6 +192,24 @@
   }
   setInterval(loadRooms, 10000);
   document.addEventListener('visibilitychange', loadRooms);
+
+  // A logged-in admin sees devs' names in place of usernames. Check again when the page comes back
+  // or now and then, so an open page goes back to usernames after logout or when the login runs out.
+  var devChips = {};
+  function loadDevs() {
+    if (document.hidden) return;
+    fetch('/games.json', { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (games) {
+        games.forEach(function (g) {
+          if (devChips[g.id] && g.dev) devChips[g.id].textContent = 'by ' + g.dev;
+        });
+      })
+      .catch(function () { /* keep what's shown */ });
+  }
+  setInterval(loadDevs, 60000);
+  document.addEventListener('visibilitychange', loadDevs);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) loadDevs(); }); // back button
 
   function show(games) {
     list.textContent = '';
