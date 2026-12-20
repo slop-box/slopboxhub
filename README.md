@@ -154,7 +154,7 @@ Run these on the server from `/mnt/user/appdata/slopbox/hub`, replacing `<id>`:
 
 1. Clone this repo onto the server, e.g. `/mnt/user/appdata/slopbox/hub`.
 2. Copy `.env.example` to `.env` and fill it in.
-   - Optional: `aliases.json` next to `.env`, e.g. `{"octocat": "Mona Lisa"}`. A logged-in admin sees these names on the cards in place of GitHub usernames. Edits apply on the next page load.
+   - Optional: `aliases.json` next to `.env`, e.g. `{"octocat": "Mona Lisa"}`. A logged-in admin sees these names on the cards in place of GitHub usernames, and so does any device set to **Always show names** on the admin page. Edits apply on the next page load.
 3. In **Compose Manager**, **Add New Stack** named `slopboxhub`, with **External folder** (or **Stack Directory**) set to the clone. The compose file uses repo-relative paths (`./proxy/Caddyfile`), so a copied compose file won't work. **Edit Stack → Compose File** should then show the hub's file. If your version has neither option, from the terminal:
    ```bash
    P=/boot/config/plugins/compose.manager/projects/slopboxhub

@@ -233,7 +233,8 @@ function loadAliases() {
 // update, as on the admin page). Games with no update recorded follow,
 // in games.json order. ALWAYS_LAST games go at the very end, whatever their updates.
 const ALWAYS_LAST = ['scoreboard'];
-// Each game's dev is a GitHub username from games.json. An admin sees the name from aliases.json instead.
+// Each game's dev is a GitHub username from games.json. A logged-in admin, or a device the admin
+// picked (admin page, Dev names), sees the name from aliases.json instead.
 function gamesBody(admin = false) {
   const lastUpdate = (g) => { const u = updates.info(g.id).last; return u ? u.at : 0; };
   const names = admin ? loadAliases() : new Map();
@@ -242,6 +243,26 @@ function gamesBody(admin = false) {
     .map((g) => (g.dev && names.has(g.dev.toLowerCase()) ? Object.assign({}, g, { dev: names.get(g.dev.toLowerCase()) }) : g));
   return JSON.stringify(list);
 }
+// Browsers cap cookies at 400 days, so a names device gets its cookie renewed on every visit.
+const NAMES_MS = 400 * 24 * HOUR;
+const namesCookie = (on) => cookie('slopbox_names', on ? gate.newNamesDevice() : '', { maxAge: on ? NAMES_MS : 0 });
+function gamesRoute(req, res) {
+  const c = cookies(req);
+  const device = gate.namesValid(c.slopbox_names);
+  // private: the answer depends on cookies, so no shared cache may keep it.
+  send(res, 200, TYPES['.json'], gamesBody(device || gate.adminValid(c.slopbox_admin)),
+    Object.assign({ 'Cache-Control': 'private, no-cache' }, device ? { 'Set-Cookie': namesCookie(true) } : {}));
+}
+// Admin page: whether this device shows devs' names on the cards even when nobody is logged in.
+function namesPanel(btn, req) {
+  const on = gate.namesValid(cookies(req).slopbox_names);
+  return `  <section class="panel" id="names">
+    <h2>Dev names</h2>
+    <p>${on ? 'This device always shows devs’ names on the cards.' : 'Cards show devs’ names only while you’re logged in.'}</p>
+    <div class="row">${on ? btn('names-off', 'Stop showing names here', 'secondary') : btn('names-on', 'Always show names on this device')}</div>
+  </section>`;
+}
+
 // Notes the commit each game is running, so updates that skip the update lock's hook count too.
 const VERSION_CHECK_MS = (Number(process.env.VERSION_CHECK_SECONDS) || 60) * 1000;
 async function checkVersions() {
@@ -342,6 +363,7 @@ function adminPage(req, res, url) {
   </section>
 ${roomsPanel(s.phase, list, codes, url)}
 ${updatesPanel(btn, vers)}
+${namesPanel(btn, req)}
   <div class="muted links"><a class="text-link" href="/">Back to the games</a> · <form class="inline" method="post" action="/admin/logout"><button class="link-button" type="submit">Log out</button></form></div>`, ['/status.js'])));
 }
 
@@ -485,6 +507,10 @@ function adminAction(req, res, action) {
     else if (action === 'close') gate.closeNow();
     else if (action === 'block-deploys') updates.setBlocked(true);
     else if (action === 'allow-deploys') updates.setBlocked(false);
+    else if (action === 'names-on' || action === 'names-off') {
+      console.log(`Admin ${action} from ${ip}`);
+      return redirect(res, '/admin#names', { 'Set-Cookie': namesCookie(action === 'names-on') });
+    }
     else if (action === 'logout') return redirect(res, '/admin', { 'Set-Cookie': cookie('slopbox_admin', '', { maxAge: 0 }) });
     else return send(res, 404, 'text/plain', 'Not found');
     console.log(`Admin ${action} from ${ip}; phase is now ${gate.phase()}${updates.blocked ? ', manual deploys blocked' : ''}`);
@@ -623,8 +649,7 @@ const server = http.createServer((req, res) => {
   if (p === '/status') return send(res, 200, TYPES['.json'], JSON.stringify(gate.status()), { 'Cache-Control': 'no-store' });
   if (p === '/closed') return closedPage(req, res, url);
   if (p === '/admin') return adminPage(req, res, url);
-  // private: the answer depends on the admin cookie, so no shared cache may keep it.
-  if (p === '/games.json') return send(res, 200, TYPES['.json'], gamesBody(gate.adminValid(cookies(req).slopbox_admin)), { 'Cache-Control': 'private, no-cache' });
+  if (p === '/games.json') return gamesRoute(req, res);
   if (p === '/rooms') return roomCounts(req, res);
   if (p === '/join') return joinRoom(req, res, url);
 

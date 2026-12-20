@@ -534,6 +534,22 @@ async function updateTests() {
     assert.equal((await get('/games.json')).headers.get('cache-control'), 'private, no-cache');
   });
 
+  await step('dev: the admin can make one device always show names', async () => {
+    const devs = async (headers) => Object.fromEntries((await (await get('/games.json', headers)).json()).map((g) => [g.id, g.dev]));
+    assert.equal((await post('/admin/names-on', '', { Origin: ORIGIN })).headers.get('location'), '/admin', 'needs the admin login');
+    const on = await post('/admin/names-on', '', { Cookie: admin, Origin: ORIGIN });
+    assert.equal(on.headers.get('location'), '/admin#names');
+    const device = cookieFrom(on, 'slopbox_names');
+    assert.match(on.headers.get('set-cookie'), /Max-Age=34560000/, '400 days');
+    const r = await get('/games.json', { Cookie: device });
+    assert.equal((await r.json()).find((g) => g.id === 'quickpic').dev, 'Pat Painter', 'no admin login needed');
+    assert.match(r.headers.get('set-cookie') || '', /slopbox_names=.*Max-Age=34560000/, 'renewed on each visit');
+    assert.equal((await devs({ Cookie: 'slopbox_names=forged' })).quickpic, 'PicMaker');
+    assert.match(await (await get('/admin', { Cookie: `${admin}; ${device}` })).text(), /This device always shows devs’ names/);
+    const off = await post('/admin/names-off', '', { Cookie: `${admin}; ${device}`, Origin: ORIGIN });
+    assert.match(off.headers.get('set-cookie'), /slopbox_names=; .*Max-Age=0/);
+  });
+
   await step('rooms: the host can close a room from the admin page', async () => {
     const close = (game, code, headers = { Cookie: admin, Origin: ORIGIN }) =>
       post('/admin/close-room', `game=${game}&code=${code}`, headers);
