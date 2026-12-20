@@ -5,6 +5,7 @@
     "players": "4+",
     "tags": ["tv-required", "phones-1-2", "tablet"],
     "blurb": "Draw blind on a tablet while your team shouts guesses at the TV.",
+    "dev": "bohrealis",
     "repo": "https://github.com/slop-box/QuickPic"
   },
   {
@@ -13,6 +14,7 @@
     "players": "3–12",
     "tags": ["tv-required", "phone-each"],
     "blurb": "Argue nonsense from your phone while the crowd pelts you with tomatoes.",
+    "dev": "bohrealis",
     "repo": "https://github.com/slop-box/debatebros"
   },
   {
@@ -21,6 +23,7 @@
     "players": "1+",
     "tags": ["tv-optional", "phones-1"],
     "blurb": "Keep score for any game on your phone and show it on the TV.",
+    "dev": "bohrealis",
     "repo": "https://github.com/slop-box/scoreboard"
   },
   {
@@ -29,6 +32,7 @@
     "players": "4+",
     "tags": ["tv-required", "phone-each"],
     "blurb": "Pilots fly blind from their phones while controllers shout runways and gates.",
+    "dev": "theLoganaut",
     "repo": "https://github.com/slop-box/aviations-anonymous"
   },
   {
@@ -37,6 +41,7 @@
     "players": "2–12",
     "tags": ["tv-required", "phone-each"],
     "blurb": "Feed celebrity pigs mystery scraps, bet on the race, then scream at the pigs.",
+    "dev": "bohrealis",
     "repo": "https://github.com/slop-box/troughstars"
   },
   {
@@ -45,6 +50,7 @@
     "players": "2–12",
     "tags": ["tv-required", "phone-each", "beta"],
     "blurb": "Adventurers race to escape the dungeon while their friends set the traps.",
+    "dev": "thejellydude",
     "repo": "https://github.com/slop-box/dungeondorks"
   },
   {
@@ -53,6 +59,7 @@
     "players": "1–12",
     "tags": ["tv-required", "phone-each", "beta"],
     "blurb": "A famous picture lost its color. Rebuild it on your phone. Closest shade wins.",
+    "dev": "bohrealis",
     "repo": "https://github.com/slop-box/huedunnit"
   },
   {
@@ -61,6 +68,7 @@
     "players": "2–10",
     "tags": ["tv-required", "phone-each", "beta"],
     "blurb": "Play Texas Hold'em with a secret way to cheat each hand. Can you catch your friends?",
+    "dev": "cpchristenson",
     "repo": "https://github.com/slop-box/OutlawPoker"
   },
   {
@@ -69,6 +77,7 @@
     "players": "4–8",
     "tags": ["tv-required", "phone-each", "beta"],
     "blurb": "Coming Soon. Gather your court in the lobby for this supernatural game of social deduction.",
+    "dev": "cpchristenson",
     "repo": "https://github.com/slop-box/MarkedForDeath"
   }
 ]

@@ -197,11 +197,13 @@ git switch -c add-<id>
   "players": "3–8",
   "tags": ["tv-required", "phone-each"],
   "blurb": "One sentence that makes people want to play.",
+  "dev": "<your github username>",
   "repo": "https://github.com/slop-box/<id>"
 }
 ```
 - `players` is the card's first chip; write it lowercase (e.g. `"4+"`).
 - `tags`: pick from [Tags](#tags).
+- `dev`: your GitHub username. The card shows `by <dev>`.
 - Every card gets **Join Room** and **Start New Room** ([Rooms](GAME_CONTRACT.md#rooms)). **Start New Room** opens `/tv?new=1`, or `/?new=1` for `no-tv`.
 
 ### Tags

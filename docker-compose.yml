@@ -69,6 +69,8 @@ services:
     environment:
       # Read games.json from the cloned repo, so `git pull` updates the list without a new image.
       GAMES_FILE: /srv/repo/games.json
+      # GitHub username -> real name for the cards, shown only to a logged-in admin. Not in git.
+      ALIASES_FILE: /srv/repo/aliases.json
       SLOPBOX_DOMAIN: ${SLOPBOX_DOMAIN}
       SLOPBOX_ADMIN_PASSWORD: ${SLOPBOX_ADMIN_PASSWORD}
       SLOPBOX_GATE_SECRET: ${SLOPBOX_GATE_SECRET}

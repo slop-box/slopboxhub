@@ -21,6 +21,9 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 // points GAMES_FILE at the cloned repo, so a `git pull` updates the list without rebuilding the image.
 const GAMES_FILE = process.env.GAMES_FILE ||
   (fs.existsSync(path.join(__dirname, 'games.json')) ? path.join(__dirname, 'games.json') : path.join(__dirname, '..', 'games.json'));
+// GitHub username -> real name, for the cards' "by <dev>". Stays on the server, never in the repo:
+// compose points ALIASES_FILE at aliases.json next to .env. Only a logged-in admin sees the names.
+const ALIASES_FILE = process.env.ALIASES_FILE || path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'aliases.json');
 
 const HOUR = 3600e3;
 const gate = createGate({
@@ -208,14 +211,35 @@ function loadGames() {
   }
   return games;
 }
+// Re-read whenever it changes on disk, like games.json. No file means no aliases. Keys ignore case.
+let aliases = { mtimeMs: -1, map: new Map() };
+function loadAliases() {
+  let mtimeMs;
+  try { ({ mtimeMs } = fs.statSync(ALIASES_FILE)); } catch { aliases = { mtimeMs: -1, map: new Map() }; return aliases.map; }
+  if (mtimeMs === aliases.mtimeMs) return aliases.map;
+  try {
+    const obj = JSON.parse(fs.readFileSync(ALIASES_FILE, 'utf8'));
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('must be a JSON object: {"<github username>": "<name>"}');
+    const map = new Map();
+    for (const [k, v] of Object.entries(obj)) if (typeof v === 'string' && v.trim()) map.set(k.toLowerCase(), v.trim());
+    aliases = { mtimeMs, map };
+  } catch (e) {
+    console.error(`Couldn't read ${ALIASES_FILE}: ${e.message}. Serving the last good copy.`);
+  }
+  return aliases.map;
+}
+
 // The landing page's order: the game whose new version went live most recently comes first (its last
 // update, as on the admin page). Games with no update recorded follow,
 // in games.json order. ALWAYS_LAST games go at the very end, whatever their updates.
 const ALWAYS_LAST = ['scoreboard'];
-function gamesBody() {
+// Each game's dev is a GitHub username from games.json. An admin sees the name from aliases.json instead.
+function gamesBody(admin = false) {
   const lastUpdate = (g) => { const u = updates.info(g.id).last; return u ? u.at : 0; };
+  const names = admin ? loadAliases() : new Map();
   const list = loadGames().list.slice().sort((a, b) =>
-    (ALWAYS_LAST.includes(a.id) - ALWAYS_LAST.includes(b.id)) || (lastUpdate(b) - lastUpdate(a))); // sort keeps ties in file order
+    (ALWAYS_LAST.includes(a.id) - ALWAYS_LAST.includes(b.id)) || (lastUpdate(b) - lastUpdate(a))) // sort keeps ties in file order
+    .map((g) => (g.dev && names.has(g.dev.toLowerCase()) ? Object.assign({}, g, { dev: names.get(g.dev.toLowerCase()) }) : g));
   return JSON.stringify(list);
 }
 // Notes the commit each game is running, so updates that skip the update lock's hook count too.
@@ -599,7 +623,8 @@ const server = http.createServer((req, res) => {
   if (p === '/status') return send(res, 200, TYPES['.json'], JSON.stringify(gate.status()), { 'Cache-Control': 'no-store' });
   if (p === '/closed') return closedPage(req, res, url);
   if (p === '/admin') return adminPage(req, res, url);
-  if (p === '/games.json') return send(res, 200, TYPES['.json'], gamesBody());
+  // private: the answer depends on the admin cookie, so no shared cache may keep it.
+  if (p === '/games.json') return send(res, 200, TYPES['.json'], gamesBody(gate.adminValid(cookies(req).slopbox_admin)), { 'Cache-Control': 'private, no-cache' });
   if (p === '/rooms') return roomCounts(req, res);
   if (p === '/join') return joinRoom(req, res, url);
 

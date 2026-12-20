@@ -429,6 +429,7 @@ const HUB2_ENV = {
   SLOPBOX_DEPLOY_TOKEN: DEPLOY_TOKEN, WATCHTOWER_API_TOKEN: WATCHTOWER_TOKEN,
   WATCHTOWER_URL: `http://127.0.0.1:${WATCHTOWER_PORT}`, DEPLOY_WAIT_SECONDS: '1', VERSION_CHECK_SECONDS: '0.2',
   ROOMS_PROXY: `http://127.0.0.1:${CADDY_PORT}`, SLOPBOX_ROOMS_TOKEN: ROOMS_TOKEN,
+  ALIASES_FILE: path.join(dataDir2, 'aliases.json'),
 };
 
 // Each call comes from its own IP, so the rate limit only trips where a test means it to.
@@ -441,7 +442,7 @@ async function updateTests() {
   BASE = `http://127.0.0.1:${PORT2}`;
   const gamesFile = path.join(dataDir2, 'games.json');
   fs.writeFileSync(gamesFile, JSON.stringify(['scoreboard', 'quickpic', 'current', 'broken', 'slow']
-    .map((id) => ({ id, name: id, tags: ['no-tv', 'phone-each'], blurb: 'test',
+    .map((id) => ({ id, name: id, tags: ['no-tv', 'phone-each'], blurb: 'test', dev: id === 'quickpic' ? 'PicMaker' : 'someone',
       repo: `https://github.com/slop-box/${id === 'quickpic' ? 'QuickPic' : id}` }))));
   HUB2_ENV.GAMES_FILE = gamesFile;
   await startWatchtower();
@@ -520,6 +521,17 @@ async function updateTests() {
     const calls = githubCalls.length;
     await get('/admin', { Cookie: admin });
     assert.equal(githubCalls.length, calls, 'each commit is looked up once, and an unknown one not again right away');
+  });
+
+  await step('dev: cards show the GitHub username, and only an admin sees the alias', async () => {
+    fs.writeFileSync(path.join(dataDir2, 'aliases.json'), JSON.stringify({ picmaker: 'Pat Painter' }));
+    const devs = async (headers) => Object.fromEntries((await (await get('/games.json', headers)).json()).map((g) => [g.id, g.dev]));
+    assert.equal((await devs()).quickpic, 'PicMaker');
+    const asAdmin = await devs({ Cookie: admin });
+    assert.equal(asAdmin.quickpic, 'Pat Painter', 'aliases ignore case');
+    assert.equal(asAdmin.current, 'someone', 'no alias: the username');
+    assert.equal((await devs({ Cookie: 'slopbox_admin=forged' })).quickpic, 'PicMaker');
+    assert.equal((await get('/games.json')).headers.get('cache-control'), 'private, no-cache');
   });
 
   await step('rooms: the host can close a room from the admin page', async () => {

@@ -55,6 +55,9 @@ games.forEach((g, i) => {
   if (g.players != null && (typeof g.players !== 'string' || g.players !== g.players.toLowerCase())) {
     fail('games.json', `${where}: "players" must be a lowercase string, e.g. "4+" (it shows as a tag)`);
   }
+  if (typeof g.dev !== 'string' || !/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(g.dev)) {
+    fail('games.json', `${where}: "dev" must be your GitHub username (it shows as "by <dev>")`);
+  }
   checkTags(g, where);
   if (g.repo != null && (typeof g.repo !== 'string' || !g.repo.startsWith('https://github.com/slop-box/'))) {
     warn('games.json', `${where}: "repo" usually points at https://github.com/slop-box/<repo>`);

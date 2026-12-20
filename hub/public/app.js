@@ -72,6 +72,7 @@
     SlopBoxTags.sorted(tags).forEach(function (t) {
       chips.appendChild(el('li', { 'class': 'tag-' + t.tag }, t.label));
     });
+    if (game.dev) chips.appendChild(el('li', { 'class': 'dev' }, 'by ' + game.dev));
     li.appendChild(chips);
 
     if (game.blurb) li.appendChild(el('p', { 'class': 'blurb' }, game.blurb));
