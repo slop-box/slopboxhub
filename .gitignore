@@ -1,6 +1,8 @@
 .env
 # Real names for devs' GitHub usernames, kept on the server only
 aliases.json
+# Failed admin logins, kept on the server only
+login-failures.log
 # Personal notes and editor files that stay on this machine
 .local/
 # Compose Manager on Unraid may write this next to the compose file

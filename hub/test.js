@@ -217,6 +217,8 @@ async function gateTests() {
       const r = await post('/admin/login', 'password=nope');
       assert.equal(r.headers.get('location'), '/admin?e=wrong');
       assert.equal((await (await get('/status')).json()).phase, 'closed');
+      await sleep(100);
+      assert.match(fs.readFileSync(path.join(dataDir, 'login-failures.log'), 'utf8'), /^\d{4}-\d\d-\d\dT\S+\t\S+\t.+\n$/);
     });
 
     await step('a POST from another site is refused', async () => {

@@ -71,6 +71,8 @@ services:
       GAMES_FILE: /srv/repo/games.json
       # GitHub username -> real name for the cards, shown only to a logged-in admin. Not in git.
       ALIASES_FILE: /srv/repo/aliases.json
+      # Wrong admin passwords, one line each: time, IP, browser. Not in git.
+      LOGIN_LOG_FILE: /srv/login-failures.log
       SLOPBOX_DOMAIN: ${SLOPBOX_DOMAIN}
       SLOPBOX_ADMIN_PASSWORD: ${SLOPBOX_ADMIN_PASSWORD}
       SLOPBOX_GATE_SECRET: ${SLOPBOX_GATE_SECRET}
@@ -82,6 +84,8 @@ services:
       SLOPBOX_ROOMS_TOKEN: ${SLOPBOX_ROOMS_TOKEN:-}
     volumes:
       - ./:/srv/repo:ro
+      # Must exist and be owned by 1000:1000 first (README, "Running it on the server").
+      - ./login-failures.log:/srv/login-failures.log
       # Named volume (not an appdata folder) so it starts out writable by the hub's non-root user.
       - hub-data:/app/data
     labels:

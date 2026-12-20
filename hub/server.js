@@ -24,6 +24,8 @@ const GAMES_FILE = process.env.GAMES_FILE ||
 // GitHub username -> real name, for the cards' "by <dev>". Stays on the server, never in the repo:
 // compose points ALIASES_FILE at aliases.json next to .env. Only a logged-in admin sees the names.
 const ALIASES_FILE = process.env.ALIASES_FILE || path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'aliases.json');
+// One line per wrong admin password. Compose mounts it next to .env.
+const LOGIN_LOG_FILE = process.env.LOGIN_LOG_FILE || path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'login-failures.log');
 
 const HOUR = 3600e3;
 const gate = createGate({
@@ -465,6 +467,13 @@ function updatesPanel(btn, vers = []) {
   </section>`;
 }
 
+function logLoginFailure(ip, agent) {
+  const clean = (v) => String(v || '?').replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 200);
+  fs.appendFile(LOGIN_LOG_FILE, `${new Date().toISOString()}\t${clean(ip)}\t${clean(agent)}\n`, (err) => {
+    if (err) console.warn(`Can't write ${LOGIN_LOG_FILE}: ${err.message}`);
+  });
+}
+
 function adminAction(req, res, action) {
   // Forms only post from the hub itself. Browsers send Origin on POST; reject other sites.
   const origin = req.headers.origin;
@@ -475,6 +484,7 @@ function adminAction(req, res, action) {
       if (!gate.allowAttempt(ip)) return redirect(res, '/admin?e=slow');
       if (!gate.passwordOk(form.get('password') || '')) {
         console.log(`Admin login failed from ${ip}`);
+        logLoginFailure(ip, req.headers['user-agent']);
         return redirect(res, '/admin?e=wrong');
       }
       gate.open(OPEN_MS);
