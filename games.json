@@ -79,5 +79,14 @@
     "blurb": "Coming Soon. Gather your court in the lobby for this supernatural game of social deduction.",
     "dev": "cpchristenson",
     "repo": "https://github.com/slop-box/MarkedForDeath"
+  },
+  {
+    "id": "oozesmarter",
+    "name": "Ooze Smarter?",
+    "players": "2–10",
+    "tags": ["tv-required", "phone-each", "beta"],
+    "blurb": "Blob trivia. Secretly team up before each question, then split the points.",
+    "dev": "bohrealis",
+    "repo": "https://github.com/slop-box/oozesmarter"
   }
 ]
