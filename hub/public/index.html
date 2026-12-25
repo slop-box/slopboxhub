@@ -22,6 +22,15 @@
     <a id="tv-link" class="btn secondary tv-link" href="/tv" hidden>I'm a TV</a>
   </header>
 
+  <form id="join" class="join-form" novalidate hidden>
+    <div class="join-fields">
+      <input id="join-code" class="code-input" type="text" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">
+      <input id="join-name" class="name-input" type="text" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+      <button class="btn" type="submit">Join</button>
+    </div>
+    <p id="join-error" class="error" role="alert"></p>
+  </form>
+
   <p id="gate" class="banner" hidden></p>
 
   <ul id="games" class="games" aria-live="polite">

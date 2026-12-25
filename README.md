@@ -47,7 +47,11 @@ Games are closed until the host opens them. Go to `https://<domain>/admin` (or c
 
 ## Rooms
 
-Every game runs in rooms with 4-letter codes (Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). The landing page has a phone version (`<domain>/`) and a TV version (`<domain>/tv`). Each game card has:
+Every game runs in rooms with 4-letter codes (Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). The landing page has a phone version (`<domain>/`) and a TV version (`<domain>/tv`).
+
+The phone version starts with a **join form**: a room code and a name (up to 12 characters). `/find-room?room=<code>` finds the game with that room, and the player goes to its `/?room=<code>&player=<name>`.
+
+Each game card has:
 
 - **Start New Room**: opens the game's TV page (`/tv?new=1`), or phone page (`/?new=1`) for a phone-only game. Shown only on `/tv`, except for `no-tv` games.
 - **Join Room**:
@@ -60,7 +64,7 @@ The card shows how many rooms are open, updated every 10 seconds.
 
 The admin page's **Open rooms** panel lists every room code, each linked to its phone page. **Close** next to a code ends that room: the hub sends the game `POST /rooms/<code>/close` with `SLOPBOX_ROOMS_TOKEN` (set it in `.env`; without it the buttons are hidden). A game without that endpoint reports that it didn't close the room.
 
-How it works: at most every few seconds, the hub asks each game's `GET /rooms` through Caddy, with its own gate pass. Games answer while open and during the grace hour. The landing page's `/rooms` gets counts only, never codes.
+How it works: at most every few seconds, the hub asks each game's `GET /rooms` through Caddy, with its own gate pass. Games answer while open and during the grace hour. The landing page's `/rooms` gets counts only, never codes. `/find-room` always asks afresh, and allows 60 tries a minute per address.
 
 To try it locally without Caddy, point the hub at a running game: `ROOMS_PROXY=http://localhost:3000 node hub/server.js`. It asks that one game on behalf of every game in `games.json`.
 

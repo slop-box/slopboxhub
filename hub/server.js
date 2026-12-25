@@ -626,6 +626,27 @@ function joinRoom(req, res, url) {
     redirect(res, codes && codes.length === 1 ? `${gameOrigin(id)}/?room=${codes[0]}` : `${gameOrigin(id)}/`));
 }
 
+// GET /find-room?room=<code>: which game has that room open, as {"game":"<id>"}, for the landing
+// page's join form. Otherwise {"error":"<message for the player>"}. Limited per address, so codes
+// can't be guessed in bulk; a whole party can share one address.
+const findLimit = limiter(60, 60e3);
+function findRoom(req, res, url) {
+  const reply = (status, body) => send(res, status, TYPES['.json'], JSON.stringify(body), { 'Cache-Control': 'no-store' });
+  const code = (url.searchParams.get('room') || '').trim().toUpperCase();
+  if (!CODE_RE.test(code)) return reply(400, { error: 'Enter the 4-letter room code.' });
+  if (!findLimit(clientIp(req))) return reply(429, { error: 'Too many tries. Wait a minute.' });
+  if (gate.phase() === 'closed') return reply(503, { error: 'Games are closed.' });
+  const ids = loadGames().list.map((g) => g.id);
+  // Fresh, because players type a code seconds after its room opens.
+  Promise.all(ids.map((id) => rooms.codes(id, { fresh: true }))).then((lists) => {
+    const found = ids.filter((id, i) => lists[i] && lists[i].includes(code));
+    if (!found.length) return reply(404, { error: `No open room ${code}.` });
+    // Games pick codes on their own, so two can clash.
+    if (found.length > 1) return reply(409, { error: 'Two games have that code. Use Join Room on your game.' });
+    reply(200, { game: found[0] });
+  });
+}
+
 // ---------- static files ----------
 
 function serveStatic(res, pathname) {
@@ -662,6 +683,7 @@ const server = http.createServer((req, res) => {
   if (p === '/games.json') return gamesRoute(req, res);
   if (p === '/rooms') return roomCounts(req, res);
   if (p === '/join') return joinRoom(req, res, url);
+  if (p === '/find-room') return findRoom(req, res, url);
 
   let decoded;
   try { decoded = decodeURIComponent(p); } catch { return send(res, 400, 'text/plain', 'Bad request'); }

@@ -460,6 +460,12 @@ async function updateTests() {
     assert.equal(r.headers.get('location'), `https://quickpic.${DOMAIN}/`);
   });
 
+  await step('find room: says when games are closed', async () => {
+    const r = await get('/find-room?room=ABCD');
+    assert.equal(r.status, 503);
+    assert.deepEqual(await r.json(), { error: 'Games are closed.' });
+  });
+
   await step('update lock: games closed, so a scheduled update goes through', async () => {
     assert.equal(await hookStatus('quickpic'), 200);
   });
@@ -496,6 +502,25 @@ async function updateTests() {
     assert.equal(await loc('game=current&room=%3Cx%3E'), `https://current.${DOMAIN}/`);
     assert.equal(await loc('game=not-a-game'), '/');
     assert.equal(await loc('game=..%2Fevil.com'), '/');
+  });
+
+  await step('find room: a typed code finds its game, including a room that opened a moment ago', async () => {
+    const find = async (code, ip = '203.0.113.20') => {
+      const r = await get(`/find-room?room=${code}`, { 'CF-Connecting-IP': ip });
+      return [r.status, await r.json()];
+    };
+    assert.deepEqual(await find('ABCD'), [200, { game: 'quickpic' }]);
+    assert.deepEqual(await find('ghjk'), [200, { game: 'current' }]);
+    assert.deepEqual(await find('ZZZZ'), [404, { error: 'No open room ZZZZ.' }]);
+    assert.equal((await find('%3Cx%3E'))[0], 400);
+    ROOMS.quickpic.push('BCDF', 'MNPQ');
+    assert.deepEqual(await find('MNPQ'), [200, { game: 'quickpic' }]);
+    assert.equal((await find('BCDF'))[0], 409); // current has it too
+    ROOMS.quickpic.splice(1);
+    assert.equal((await find('MNPQ'))[0], 404);
+    let last;
+    for (let i = 0; i < 61; i++) last = await find('ZZZZ', '203.0.113.21');
+    assert.equal(last[0], 429);
   });
 
   await step('rooms: the admin page lists every open room code', async () => {
