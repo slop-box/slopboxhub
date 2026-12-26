@@ -74,6 +74,11 @@ http://markedfordeath.{$SLOPBOX_DOMAIN} {
 	reverse_proxy markedfordeath:3000
 }
 
+http://drunkenbastards.{$SLOPBOX_DOMAIN} {
+	import gate
+	reverse_proxy drunkenbastards:3000
+}
+
 http://oozesmarter.{$SLOPBOX_DOMAIN} {
 	import gate
 	reverse_proxy oozesmarter:3000

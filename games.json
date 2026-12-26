@@ -81,6 +81,15 @@
     "repo": "https://github.com/slop-box/MarkedForDeath"
   },
   {
+    "id": "drunkenbastards",
+    "name": "Drunken Bastards — Last Dwarf Standing",
+    "players": "1–8",
+    "tags": ["tv-required", "phone-each", "beta"],
+    "blurb": "Tilt to dodge, throw bombs and drink your way to victory in a dwarven tavern brawl.",
+    "dev": "cpchristenson",
+    "repo": "https://github.com/slop-box/drunkenbastards"
+  },
+  {
     "id": "oozesmarter",
     "name": "Ooze Smarter?",
     "players": "2–10",
