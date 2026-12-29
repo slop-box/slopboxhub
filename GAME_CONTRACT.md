@@ -55,7 +55,7 @@ Each game card on the Slop Box page has **Join Room** and a count of open rooms.
     | Address | What it does | Used by |
     |---|---|---|
     | `/?room=<code>` | The phone page for that room, no code to type. A phone already in that room (reload, or rescan) rejoins at once under its name. For any other room it asks for a name, with an empty box (never a name from an earlier room) and a way to pick another room. Codes ignore case. | **Join Room**, the TV's join QR code |
-    | `/?room=<code>&player=<name>` | Joins that room at once under that name (URL-encoded, 1–12 characters). If joining fails, shows the `/?room=<code>` page with the name filled in and the reason. A phone already in that room rejoins under its old name. Drop `player` from the address after reading it. | The Slop Box page's join form |
+    | `/?room=<code>&player=<name>` | Joins that room at once under that name (URL-encoded, 1–10 characters). If joining fails, shows the `/?room=<code>` page with the name filled in and the reason. A phone already in that room rejoins under its old name. Drop `player` from the address after reading it. | The Slop Box page's join form |
     | `/tv?new=1` | The TV page opens a new room at once, skipping any title screen. | **Start New Room** (TV games) |
     | `/?new=1` | The phone page starts a new room (phone-only games, and TV-optional games without a TV). | **Start New Room** (`no-tv` games) |
 
@@ -80,9 +80,9 @@ A game without `/rooms` still works, but its **Join Room** stays grayed out beca
     - Save the room code and name together on join. Rejoin under the saved name only if the code matches (rule 15).
     - Forget both when the room closes or the player leaves.
     - The template's `public/phone.js` does this.
-20. **Names are 12 characters at most.**
-    - Set `maxlength="12"` on the name box, and cut to 12 on the server too: `Array.from(name.trim()).slice(0, 12).join('')`.
-    - Check that `WWWWWWWWWWWW` fits everywhere a name shows.
+20. **Names are 10 characters at most.**
+    - Set `maxlength="10"` on the name box, and cut to 10 on the server too: `Array.from(name.trim()).slice(0, 10).join('')`.
+    - Check that `WWWWWWWWWW` fits everywhere a name shows.
 21. **When a timer ends on a text box, submit what's typed,** as if the player pressed Submit.
     - The phone's timer can lag. Have the server wait about a second for late answers, or send drafts as players type.
     - Your game decides what an empty answer means.
