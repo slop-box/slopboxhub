@@ -72,6 +72,7 @@ npm run set-id -- <id>
 
 - `set-id` replaces the placeholder `my-game` in the workflow, `package.json` and the README's Section 5 snippets. Commit the result.
 - Then build your game. The template's README says which files hold the rules, phone screen and TV screen, and how to go phone-only.
+- Follow every rule in [GAME_CONTRACT.md](https://github.com/slop-box/slopboxhub/blob/main/GAME_CONTRACT.md) as you build.
 - **Public or private:** either works. Public repos get unlimited Actions minutes; private ones share the org's 2,000 a month.
 
 If `gh repo create` fails with a permission error, ask the server owner to allow repo creation (**Org settings → Member privileges → Repository creation**). Option B needs it too.
@@ -88,24 +89,7 @@ git remote set-url origin https://github.com/slop-box/<id>.git
 
 GitHub redirects old URLs, so existing clones and links keep working. Or create an empty repo in the org and push to it.
 
-**Make it follow the contract.** Read [GAME_CONTRACT.md](https://github.com/slop-box/slopboxhub/blob/main/GAME_CONTRACT.md), then check these, the changes existing games most often need:
-
-| Rule | What to check or change |
-|---|---|
-| Listens on `$PORT` | `const PORT = Number(process.env.PORT) \|\| 3000`. Any default; remember it for Section 5. |
-| `GET /healthz` | `200` once ready. Also report the commit, e.g. `{"ok":true,"version":"<commit>"}` from `process.env.GIT_SHA`, so you can tell when an update is live (Section 6). |
-| Works behind HTTPS | No hard-coded hosts, ports or `http://`. Build URLs from `location.origin`. WebSockets: `(location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'`. |
-| Join QR codes | `PUBLIC_URL` if set, otherwise `location.origin`. Never a LAN IP. |
-| Pages | Players start at `/`. A TV page, if any, is `/tv`. |
-| Rooms | Each game is a room with a 4-letter code; one server runs several. `GET /rooms` returns `{"rooms":["BKTZ"]}`. `/?room=<code>` opens that room's phone page, and `&player=<name>` joins it under that name; `/tv?new=1` (or `/?new=1` for phone-only) opens a new room. `POST /rooms/<code>/close` with `Authorization: Bearer <SLOPBOX_ROOMS_TOKEN>` closes a room so the host can end it from the admin page. |
-| Player names | A phone keeps its name only for its current room. Save the room code and name together on join. On `/?room=<code>` or a reload, rejoin under the saved name only if the code matches the saved room. Otherwise show the join screen with the code filled in and an **empty**, focused name box. Never reuse a name from an earlier room: phones get passed around. When the room closes or the player leaves, forget both. The template's `public/phone.js` does this. |
-| Leave room | Every screen in a room has a **Leave room** button back to the Slop Box page (the game's address minus its first label). On the TV it closes the room for everyone. |
-| Saved data | Only in `/app/data`, read from `process.env.DATA_DIR` (default `/app/data`). If the game saves anything, the Dockerfile creates `/app/data` owned by the non-root user (as below), with no default files in it. |
-| Secrets | From environment variables only, never in the image (images are public). |
-| Admin or debug features | Off unless an environment variable turns them on. |
-| Runs on its own | `npm start` works with no hub, Docker or server. |
-| TV browsers | Keep TV page code plain. Older TV browsers (LG webOS 6 ≈ Chrome 79) lack newer JavaScript and CSS. |
-| TV remote | Recommended: copy [`public/tv-remote.js`](https://github.com/slop-box/game-template/blob/main/public/tv-remote.js) from the template unchanged and load it before your TV script. OK goes full screen, Back asks "Press Back again to leave", and the TV stays awake. If your TV page has menus or zoomed views, close them on Back with `TvRemote.init({ onBack })` (see the file's header). |
+**Make it follow the contract.** Read [GAME_CONTRACT.md](https://github.com/slop-box/slopboxhub/blob/main/GAME_CONTRACT.md) and make your game follow every rule.
 
 **Add a Dockerfile.** It must run as non-root and include `sh` and **Node 18+**, even for a non-JavaScript game: the update lock runs `node` inside your container, and without it your game never updates. Any `node:` image works; on Alpine, `apk add --no-cache nodejs`.
 
@@ -346,6 +330,20 @@ Your game now shows on `https://<domain>`.
 - **Running the workflow from another branch** (**Actions → Publish → Run workflow**) publishes that branch as `:latest`, picked up like any update. The next push to `main` replaces it.
 - **Deploy now** (in **Run workflow**) is off. It only publishes and prints a warning.
 - **Rolling back:** push a fix or revert to `main`. In a hurry, ask the server owner to pin the last good build (`:sha-<commit>`).
+
+## When the rules change
+
+New rules reach your game as an issue in its repo, labeled `slopbox-notice`.
+- Each says what to do and why. How your game does it is up to you.
+- Done: close it with a note on what changed. Doesn't fit your game: comment why, then close it.
+- The server owner tracks every game's issue from one hub issue.
+
+**Sending a notice** (server owner): in the same pull request as the [GAME_CONTRACT.md](GAME_CONTRACT.md) change, add `notices/<date>-<topic>.md`: a `# Title` line, then what to do and why. After it merges:
+```bash
+node scripts/send-notice.js notices/<file>.md --dry-run   # lists what it would open
+node scripts/send-notice.js notices/<file>.md
+```
+It opens an issue in each game's repo and the template, and a hub issue linking them. Rerun it when a game joins; repos that have the issue are skipped.
 
 ## Changing or removing your game on the server
 

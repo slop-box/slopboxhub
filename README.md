@@ -49,7 +49,7 @@ Games are closed until the host opens them. Go to `https://<domain>/admin` (or c
 
 Every game runs in rooms with 4-letter codes (Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). The landing page has a phone version (`<domain>/`) and a TV version (`<domain>/tv`).
 
-The phone version starts with a **join form**: a room code and a name (up to 12 characters). `/find-room?room=<code>` finds the game with that room, and the player goes to its `/?room=<code>&player=<name>`.
+The phone version starts with a **join form**: a room code and a name (up to 10 characters). `/find-room?room=<code>` finds the game with that room, and the player goes to its `/?room=<code>&player=<name>`.
 
 Each game card has:
 
