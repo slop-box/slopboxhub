@@ -149,8 +149,7 @@
     c.slot.appendChild(form);
 
     input.addEventListener('input', function () {
-      var v = input.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-      if (v !== input.value) input.value = v;
+      cleanCode(input);
       form.className = 'code-form';
     });
     input.addEventListener('keydown', function (e) {
@@ -177,6 +176,54 @@
     var btn = c.slot.querySelector('.btn');
     if (btn && !btn.disabled) btn.focus();
   }
+
+  // Keeps a room code box to 4 capital letters.
+  function cleanCode(input) {
+    var v = input.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    if (v !== input.value) input.value = v;
+  }
+
+  // The join form above the games: the hub finds which game has the room, then the player goes to it
+  // with their name. Not on the TV page, since players join from phones.
+  (function () {
+    var form = document.getElementById('join');
+    var code = document.getElementById('join-code');
+    var name = document.getElementById('join-name');
+    var error = document.getElementById('join-error');
+    var busy = false;
+    form.hidden = onTv;
+
+    function fail(input, message) {
+      error.textContent = message;
+      if (input) { input.classList.add('bad'); input.focus(); }
+    }
+    function clear() {
+      error.textContent = '';
+      code.classList.remove('bad');
+      name.classList.remove('bad');
+    }
+    code.addEventListener('input', function () { cleanCode(code); clear(); });
+    name.addEventListener('input', clear);
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy) return;
+      clear();
+      cleanCode(code);
+      var room = code.value, player = name.value.trim();
+      if (room.length !== 4) return fail(code, 'Enter the 4-letter room code.');
+      if (!player) return fail(name, 'Enter your name.');
+      busy = true;
+      fetch('/find-room?room=' + room, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (found) {
+          busy = false;
+          if (!found.game) return fail(code, found.error);
+          location.href = gameUrl(found.game, '/?room=' + room + '&player=' + encodeURIComponent(player));
+        })
+        .catch(function () { busy = false; fail(null, 'Couldn’t reach Slop Box. Try again.'); });
+    });
+  })();
 
   function loadRooms() {
     if (!cards.length || document.hidden) return;
@@ -275,9 +322,10 @@
   document.addEventListener('keydown', function (e) {
     var dir = DIRS[e.keyCode || KEYS[e.key]];
     if (!dir) return;
-    // In the room code box, left and right move the cursor; up and down still leave it.
+    // In a text box, left and right move the cursor; up and down still leave it.
     if (dir[0] && document.activeElement && document.activeElement.tagName === 'INPUT') return;
-    var items = Array.prototype.slice.call(document.querySelectorAll('.btn:not([disabled]), .text-link, .code-input'));
+    var items = Array.prototype.slice.call(document.querySelectorAll('.btn:not([disabled]), .text-link, .code-input, .name-input'))
+      .filter(function (item) { return item.offsetWidth > 0; }); // hidden ones can't take focus
     if (!items.length) return;
     e.preventDefault();
 

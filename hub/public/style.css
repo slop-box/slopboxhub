@@ -183,6 +183,30 @@ button.btn { font: inherit; font-weight: 600; cursor: pointer; }
 .code-form.bad .code-input { border-color: var(--danger); }
 .code-form .btn { flex: 0 0 auto; width: auto; padding-left: 1rem; padding-right: 1rem; }
 
+/* Join by code, above the games: room code, name and Join. Hidden on /tv. */
+.join-form { margin: 0 0 1.25rem; }
+.join-form[hidden] { display: none; }
+.join-fields { display: flex; max-width: 34rem; }
+.join-form .code-input { flex: 0 0 auto; width: 6.5rem; }
+.name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 6rem;
+  margin: 0 0.4rem 0 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius);
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  color: var(--heading);
+  font: inherit;
+}
+.name-input::placeholder { color: var(--muted); }
+.name-input:focus { outline: 4px solid var(--focus); outline-offset: 3px; }
+.join-form .bad { border-color: var(--danger); }
+.join-form .btn { flex: 0 0 auto; padding-left: 1.2rem; padding-right: 1.2rem; }
+.join-form .error { margin: 0.4rem 0 0; }
+.join-form .error:empty { display: none; }
+
 /* Primary: solid green gradient. Secondary: green outline that fills on hover/focus. */
 .btn {
   display: block;

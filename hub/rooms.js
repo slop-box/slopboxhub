@@ -4,8 +4,8 @@
 // Each game answers GET /rooms with {"rooms":["ABCD", ...]} (GAME_CONTRACT.md, Rooms). The hub asks
 // through Caddy, with the game's Host header and a gate pass of its own, so the request passes the
 // party gate like a player's would: games answer while open and in the grace period, not when closed.
-// The landing page only ever gets counts. Codes stay on the server, and /join uses them to send a
-// player straight into a game's only room.
+// The landing page only ever gets counts. Codes stay on the server: /join uses them to send a player
+// straight into a game's only room, and /find-room to say which game has the code a player typed.
 
 const http = require('http');
 
