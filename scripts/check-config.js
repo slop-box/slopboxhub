@@ -55,8 +55,8 @@ games.forEach((g, i) => {
   if (g.players != null && (typeof g.players !== 'string' || g.players !== g.players.toLowerCase())) {
     fail('games.json', `${where}: "players" must be a lowercase string, e.g. "4+" (it shows as a tag)`);
   }
-  if (g.dev != null && (typeof g.dev !== 'string' || !g.dev.trim() || g.dev.length > 24)) {
-    fail('games.json', `${where}: "dev" must be your name, 1 to 24 characters (it shows as "by <dev>")`);
+  if (typeof g.dev !== 'string' || !/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(g.dev)) {
+    fail('games.json', `${where}: "dev" must be your GitHub username (it shows as "by <dev>")`);
   }
   checkTags(g, where);
   if (g.repo != null && (typeof g.repo !== 'string' || !g.repo.startsWith('https://github.com/slop-box/'))) {
@@ -83,6 +83,7 @@ function checkTags(g, where) {
   const choices = {
     tv: '"tv-required", "tv-optional" or "no-tv"',
     phones: '"phone-each", or "phones-<n>" (or "phones-<n>-<m>") for that many phones in all; the TV and a tablet don\'t count',
+    status: '"beta" or "incomplete"',
   };
   for (const group of TAGS.GROUPS.filter((gr) => gr.one)) {
     const have = inGroup[group.id] || [];

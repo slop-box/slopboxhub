@@ -100,6 +100,13 @@ function createGate({ password, secret, dataDir, openMs, graceMs, now = Date.now
     return !!d && d.t === 'admin' && d.exp > now();
   };
 
+  // A device the host picked to show devs' names on the cards, without logging in. No expiry.
+  const newNamesDevice = () => sign({ t: 'names' });
+  const namesValid = (cookie) => {
+    const d = verify(cookie);
+    return !!d && d.t === 'names';
+  };
+
   const digest = (s) => crypto.createHash('sha256').update(String(s)).digest();
   const passwordOk = (attempt) => !!password && crypto.timingSafeEqual(digest(attempt), digest(password));
 
@@ -116,7 +123,7 @@ function createGate({ password, secret, dataDir, openMs, graceMs, now = Date.now
 
   return {
     phase, status, open, extend, closeNow,
-    newPass, passValid, newAdminSession, adminValid, ADMIN_MS,
+    newPass, passValid, newAdminSession, adminValid, ADMIN_MS, newNamesDevice, namesValid,
     passwordOk, allowAttempt, hasPassword: !!password,
   };
 }

@@ -11,7 +11,7 @@
     { id: 'tv', one: true, required: true },
     { id: 'phones', one: true, required: true },
     { id: 'extra', one: false },
-    { id: 'status', one: false }
+    { id: 'status', one: true }
   ];
 
   var FIXED = {
@@ -20,7 +20,8 @@
     'no-tv': { group: 'tv', label: 'No TV' },
     'phone-each': { group: 'phones', label: '1 phone per player' },
     'tablet': { group: 'extra', label: 'Tablet req’d' },
-    'beta': { group: 'status', label: 'Beta' }
+    'beta': { group: 'status', label: 'Beta' },
+    'incomplete': { group: 'status', label: 'Incomplete' }
   };
 
   // phones-<n> or phones-<n>-<m>: that many phones in all. The TV and a tablet have their own tags.
@@ -54,7 +55,12 @@
     return (tags || []).indexOf('no-tv') < 0;
   }
 
-  var api = { GROUPS: GROUPS, FIXED: FIXED, info: info, sorted: sorted, startsOnTv: startsOnTv };
+  // Incomplete games stay off the main list; a button at the bottom of the page shows them.
+  function isIncomplete(tags) {
+    return (tags || []).indexOf('incomplete') >= 0;
+  }
+
+  var api = { GROUPS: GROUPS, FIXED: FIXED, info: info, sorted: sorted, startsOnTv: startsOnTv, isIncomplete: isIncomplete };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.SlopBoxTags = api;
 })(this);

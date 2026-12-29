@@ -25,6 +25,7 @@ networks:
 volumes:
   hub-data:         # party gate state (open/closed), so a hub restart doesn't close the games
   debatebros-data:
+  oozesmarter-data:
 
 services:
   # Cloudflare Tunnel connector for Slop Box's own tunnel. The tunnel's routes (set in the
@@ -69,6 +70,10 @@ services:
     environment:
       # Read games.json from the cloned repo, so `git pull` updates the list without a new image.
       GAMES_FILE: /srv/repo/games.json
+      # GitHub username -> real name for the cards, shown only to a logged-in admin. Not in git.
+      ALIASES_FILE: /srv/repo/aliases.json
+      # Wrong admin passwords, one line each: time, IP, browser. Not in git.
+      LOGIN_LOG_FILE: /srv/login-failures.log
       SLOPBOX_DOMAIN: ${SLOPBOX_DOMAIN}
       SLOPBOX_ADMIN_PASSWORD: ${SLOPBOX_ADMIN_PASSWORD}
       SLOPBOX_GATE_SECRET: ${SLOPBOX_GATE_SECRET}
@@ -80,6 +85,8 @@ services:
       SLOPBOX_ROOMS_TOKEN: ${SLOPBOX_ROOMS_TOKEN:-}
     volumes:
       - ./:/srv/repo:ro
+      # Must exist and be owned by 1000:1000 first (README, "Running it on the server").
+      - ./login-failures.log:/srv/login-failures.log
       # Named volume (not an appdata folder) so it starts out writable by the hub's non-root user.
       - hub-data:/app/data
     labels:
@@ -163,8 +170,8 @@ services:
     mem_limit: 512m
     cpus: 1.0
 
-  dungeonmayhem:
-    image: ghcr.io/slop-box/dungeonmayhem:latest
+  dungeondorks:
+    image: ghcr.io/slop-box/dungeondorks:latest
     restart: unless-stopped
     networks: [slopbox]
     environment:
@@ -173,7 +180,7 @@ services:
       net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.lifecycle.pre-update: >-
-        node -e "fetch('http://hub:8080/update-allowed?id=dungeonmayhem').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
+        node -e "fetch('http://hub:8080/update-allowed?id=dungeondorks').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
     mem_limit: 512m
     cpus: 1.0
 
@@ -216,5 +223,35 @@ services:
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.lifecycle.pre-update: >-
         node -e "fetch('http://hub:8080/update-allowed?id=markedfordeath').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
+    mem_limit: 512m
+    cpus: 1.0
+
+  drunkenbastards:
+    image: ghcr.io/slop-box/drunkenbastards:latest
+    restart: unless-stopped
+    networks: [slopbox]
+    environment:
+      SLOPBOX_ROOMS_TOKEN: ${SLOPBOX_ROOMS_TOKEN:-}
+    labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.lifecycle.pre-update: >-
+        node -e "fetch('http://hub:8080/update-allowed?id=drunkenbastards').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
+    mem_limit: 512m
+    cpus: 1.0
+
+  oozesmarter:
+    image: ghcr.io/slop-box/oozesmarter:latest
+    restart: unless-stopped
+    networks: [slopbox]
+    environment:
+      SLOPBOX_ROOMS_TOKEN: ${SLOPBOX_ROOMS_TOKEN:-}
+    volumes:
+      - oozesmarter-data:/app/data
+    labels:
+      net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.lifecycle.pre-update: >-
+        node -e "fetch('http://hub:8080/update-allowed?id=oozesmarter').then(r=>process.exit(r.ok?0:75),()=>process.exit(75))"
     mem_limit: 512m
     cpus: 1.0

@@ -21,6 +21,11 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 // points GAMES_FILE at the cloned repo, so a `git pull` updates the list without rebuilding the image.
 const GAMES_FILE = process.env.GAMES_FILE ||
   (fs.existsSync(path.join(__dirname, 'games.json')) ? path.join(__dirname, 'games.json') : path.join(__dirname, '..', 'games.json'));
+// GitHub username -> real name, for the cards' "by <dev>". Stays on the server, never in the repo:
+// compose points ALIASES_FILE at aliases.json next to .env. Only a logged-in admin sees the names.
+const ALIASES_FILE = process.env.ALIASES_FILE || path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'aliases.json');
+// One line per wrong admin password. Compose mounts it next to .env.
+const LOGIN_LOG_FILE = process.env.LOGIN_LOG_FILE || path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'login-failures.log');
 
 const HOUR = 3600e3;
 const gate = createGate({
@@ -208,16 +213,58 @@ function loadGames() {
   }
   return games;
 }
+// Re-read whenever it changes on disk, like games.json. No file means no aliases. Keys ignore case.
+let aliases = { mtimeMs: -1, map: new Map() };
+function loadAliases() {
+  let mtimeMs;
+  try { ({ mtimeMs } = fs.statSync(ALIASES_FILE)); } catch { aliases = { mtimeMs: -1, map: new Map() }; return aliases.map; }
+  if (mtimeMs === aliases.mtimeMs) return aliases.map;
+  try {
+    const obj = JSON.parse(fs.readFileSync(ALIASES_FILE, 'utf8'));
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('must be a JSON object: {"<github username>": "<name>"}');
+    const map = new Map();
+    for (const [k, v] of Object.entries(obj)) if (typeof v === 'string' && v.trim()) map.set(k.toLowerCase(), v.trim());
+    aliases = { mtimeMs, map };
+  } catch (e) {
+    console.error(`Couldn't read ${ALIASES_FILE}: ${e.message}. Serving the last good copy.`);
+  }
+  return aliases.map;
+}
+
 // The landing page's order: the game whose new version went live most recently comes first (its last
 // update, as on the admin page). Games with no update recorded follow,
 // in games.json order. ALWAYS_LAST games go at the very end, whatever their updates.
 const ALWAYS_LAST = ['scoreboard'];
-function gamesBody() {
+// Each game's dev is a GitHub username from games.json. A logged-in admin, or a device the admin
+// picked (admin page, Dev names), sees the name from aliases.json instead.
+function gamesBody(admin = false) {
   const lastUpdate = (g) => { const u = updates.info(g.id).last; return u ? u.at : 0; };
+  const names = admin ? loadAliases() : new Map();
   const list = loadGames().list.slice().sort((a, b) =>
-    (ALWAYS_LAST.includes(a.id) - ALWAYS_LAST.includes(b.id)) || (lastUpdate(b) - lastUpdate(a))); // sort keeps ties in file order
+    (ALWAYS_LAST.includes(a.id) - ALWAYS_LAST.includes(b.id)) || (lastUpdate(b) - lastUpdate(a))) // sort keeps ties in file order
+    .map((g) => (g.dev && names.has(g.dev.toLowerCase()) ? Object.assign({}, g, { dev: names.get(g.dev.toLowerCase()) }) : g));
   return JSON.stringify(list);
 }
+// Browsers cap cookies at 400 days, so a names device gets its cookie renewed on every visit.
+const NAMES_MS = 400 * 24 * HOUR;
+const namesCookie = (on) => cookie('slopbox_names', on ? gate.newNamesDevice() : '', { maxAge: on ? NAMES_MS : 0 });
+function gamesRoute(req, res) {
+  const c = cookies(req);
+  const device = gate.namesValid(c.slopbox_names);
+  // private: the answer depends on cookies, so no shared cache may keep it.
+  send(res, 200, TYPES['.json'], gamesBody(device || gate.adminValid(c.slopbox_admin)),
+    Object.assign({ 'Cache-Control': 'private, no-cache' }, device ? { 'Set-Cookie': namesCookie(true) } : {}));
+}
+// Admin page: whether this device shows devs' names on the cards even when nobody is logged in.
+function namesPanel(btn, req) {
+  const on = gate.namesValid(cookies(req).slopbox_names);
+  return `  <section class="panel" id="names">
+    <h2>Dev names</h2>
+    <p>${on ? 'This device always shows devs’ names on the cards.' : 'Cards show devs’ names only while you’re logged in.'}</p>
+    <div class="row">${on ? btn('names-off', 'Stop showing names here', 'secondary') : btn('names-on', 'Always show names on this device')}</div>
+  </section>`;
+}
+
 // Notes the commit each game is running, so updates that skip the update lock's hook count too.
 const VERSION_CHECK_MS = (Number(process.env.VERSION_CHECK_SECONDS) || 60) * 1000;
 async function checkVersions() {
@@ -318,6 +365,7 @@ function adminPage(req, res, url) {
   </section>
 ${roomsPanel(s.phase, list, codes, url)}
 ${updatesPanel(btn, vers)}
+${namesPanel(btn, req)}
   <div class="muted links"><a class="text-link" href="/">Back to the games</a> · <form class="inline" method="post" action="/admin/logout"><button class="link-button" type="submit">Log out</button></form></div>`, ['/status.js'])));
 }
 
@@ -419,6 +467,13 @@ function updatesPanel(btn, vers = []) {
   </section>`;
 }
 
+function logLoginFailure(ip, agent) {
+  const clean = (v) => String(v || '?').replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 200);
+  fs.appendFile(LOGIN_LOG_FILE, `${new Date().toISOString()}\t${clean(ip)}\t${clean(agent)}\n`, (err) => {
+    if (err) console.warn(`Can't write ${LOGIN_LOG_FILE}: ${err.message}`);
+  });
+}
+
 function adminAction(req, res, action) {
   // Forms only post from the hub itself. Browsers send Origin on POST; reject other sites.
   const origin = req.headers.origin;
@@ -429,6 +484,7 @@ function adminAction(req, res, action) {
       if (!gate.allowAttempt(ip)) return redirect(res, '/admin?e=slow');
       if (!gate.passwordOk(form.get('password') || '')) {
         console.log(`Admin login failed from ${ip}`);
+        logLoginFailure(ip, req.headers['user-agent']);
         return redirect(res, '/admin?e=wrong');
       }
       gate.open(OPEN_MS);
@@ -461,6 +517,10 @@ function adminAction(req, res, action) {
     else if (action === 'close') gate.closeNow();
     else if (action === 'block-deploys') updates.setBlocked(true);
     else if (action === 'allow-deploys') updates.setBlocked(false);
+    else if (action === 'names-on' || action === 'names-off') {
+      console.log(`Admin ${action} from ${ip}`);
+      return redirect(res, '/admin#names', { 'Set-Cookie': namesCookie(action === 'names-on') });
+    }
     else if (action === 'logout') return redirect(res, '/admin', { 'Set-Cookie': cookie('slopbox_admin', '', { maxAge: 0 }) });
     else return send(res, 404, 'text/plain', 'Not found');
     console.log(`Admin ${action} from ${ip}; phase is now ${gate.phase()}${updates.blocked ? ', manual deploys blocked' : ''}`);
@@ -566,6 +626,27 @@ function joinRoom(req, res, url) {
     redirect(res, codes && codes.length === 1 ? `${gameOrigin(id)}/?room=${codes[0]}` : `${gameOrigin(id)}/`));
 }
 
+// GET /find-room?room=<code>: which game has that room open, as {"game":"<id>"}, for the landing
+// page's join form. Otherwise {"error":"<message for the player>"}. Limited per address, so codes
+// can't be guessed in bulk; a whole party can share one address.
+const findLimit = limiter(60, 60e3);
+function findRoom(req, res, url) {
+  const reply = (status, body) => send(res, status, TYPES['.json'], JSON.stringify(body), { 'Cache-Control': 'no-store' });
+  const code = (url.searchParams.get('room') || '').trim().toUpperCase();
+  if (!CODE_RE.test(code)) return reply(400, { error: 'Enter the 4-letter room code.' });
+  if (!findLimit(clientIp(req))) return reply(429, { error: 'Too many tries. Wait a minute.' });
+  if (gate.phase() === 'closed') return reply(503, { error: 'Games are closed.' });
+  const ids = loadGames().list.map((g) => g.id);
+  // Fresh, because players type a code seconds after its room opens.
+  Promise.all(ids.map((id) => rooms.codes(id, { fresh: true }))).then((lists) => {
+    const found = ids.filter((id, i) => lists[i] && lists[i].includes(code));
+    if (!found.length) return reply(404, { error: `No open room ${code}.` });
+    // Games pick codes on their own, so two can clash.
+    if (found.length > 1) return reply(409, { error: 'Two games have that code. Use Join Room on your game.' });
+    reply(200, { game: found[0] });
+  });
+}
+
 // ---------- static files ----------
 
 function serveStatic(res, pathname) {
@@ -599,9 +680,10 @@ const server = http.createServer((req, res) => {
   if (p === '/status') return send(res, 200, TYPES['.json'], JSON.stringify(gate.status()), { 'Cache-Control': 'no-store' });
   if (p === '/closed') return closedPage(req, res, url);
   if (p === '/admin') return adminPage(req, res, url);
-  if (p === '/games.json') return send(res, 200, TYPES['.json'], gamesBody());
+  if (p === '/games.json') return gamesRoute(req, res);
   if (p === '/rooms') return roomCounts(req, res);
   if (p === '/join') return joinRoom(req, res, url);
+  if (p === '/find-room') return findRoom(req, res, url);
 
   let decoded;
   try { decoded = decodeURIComponent(p); } catch { return send(res, 400, 'text/plain', 'Bad request'); }

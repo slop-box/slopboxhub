@@ -47,7 +47,11 @@ Games are closed until the host opens them. Go to `https://<domain>/admin` (or c
 
 ## Rooms
 
-Every game runs in rooms with 4-letter codes (Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). The landing page has a phone version (`<domain>/`) and a TV version (`<domain>/tv`). Each game card has:
+Every game runs in rooms with 4-letter codes (Rooms in [GAME_CONTRACT.md](GAME_CONTRACT.md)). The landing page has a phone version (`<domain>/`) and a TV version (`<domain>/tv`).
+
+The phone version starts with a **join form**: a room code and a name (up to 12 characters). `/find-room?room=<code>` finds the game with that room, and the player goes to its `/?room=<code>&player=<name>`.
+
+Each game card has:
 
 - **Start New Room**: opens the game's TV page (`/tv?new=1`), or phone page (`/?new=1`) for a phone-only game. Shown only on `/tv`, except for `no-tv` games.
 - **Join Room**:
@@ -60,7 +64,7 @@ The card shows how many rooms are open, updated every 10 seconds.
 
 The admin page's **Open rooms** panel lists every room code, each linked to its phone page. **Close** next to a code ends that room: the hub sends the game `POST /rooms/<code>/close` with `SLOPBOX_ROOMS_TOKEN` (set it in `.env`; without it the buttons are hidden). A game without that endpoint reports that it didn't close the room.
 
-How it works: at most every few seconds, the hub asks each game's `GET /rooms` through Caddy, with its own gate pass. Games answer while open and during the grace hour. The landing page's `/rooms` gets counts only, never codes.
+How it works: at most every few seconds, the hub asks each game's `GET /rooms` through Caddy, with its own gate pass. Games answer while open and during the grace hour. The landing page's `/rooms` gets counts only, never codes. `/find-room` always asks afresh, and allows 60 tries a minute per address.
 
 To try it locally without Caddy, point the hub at a running game: `ROOMS_PROXY=http://localhost:3000 node hub/server.js`. It asks that one game on behalf of every game in `games.json`.
 
@@ -154,6 +158,8 @@ Run these on the server from `/mnt/user/appdata/slopbox/hub`, replacing `<id>`:
 
 1. Clone this repo onto the server, e.g. `/mnt/user/appdata/slopbox/hub`.
 2. Copy `.env.example` to `.env` and fill it in.
+   - Optional: `aliases.json` next to `.env`, e.g. `{"octocat": "Mona Lisa"}`. A logged-in admin sees these names on the cards in place of GitHub usernames, and so does any device set to **Always show names** on the admin page. Edits apply on the next page load.
+   - Create the failed-login log before the first **Compose Up**: `touch login-failures.log && chown 1000:1000 login-failures.log`. Each wrong admin password adds a line: time, IP, browser. If it's missing, Docker makes a folder there instead and nothing is logged.
 3. In **Compose Manager**, **Add New Stack** named `slopboxhub`, with **External folder** (or **Stack Directory**) set to the clone. The compose file uses repo-relative paths (`./proxy/Caddyfile`), so a copied compose file won't work. **Edit Stack → Compose File** should then show the hub's file. If your version has neither option, from the terminal:
    ```bash
    P=/boot/config/plugins/compose.manager/projects/slopboxhub
