@@ -6,4 +6,4 @@ Long names overflow TV lists and scoreboards.
 - Server: trim and cut to 12 too, since a request can skip the phone page: `Array.from(name.trim()).slice(0, 12).join('')`.
 - Check that `WWWWWWWWWWWW` fits everywhere a name shows: TV lists, scoreboards, phone headers.
 
-Rule: **Name length** in [CONTRIBUTING](https://github.com/slop-box/slopboxhub/blob/main/CONTRIBUTING.md#b-bring-a-game-you-already-have).
+Rule: 20 in [GAME_CONTRACT](https://github.com/slop-box/slopboxhub/blob/main/GAME_CONTRACT.md#players).

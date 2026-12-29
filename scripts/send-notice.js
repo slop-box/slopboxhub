@@ -38,7 +38,7 @@ const body = `${m[2].trim()}
 ---
 **What to do:** make the change your way, then close this issue with a note on what you did. If it doesn't fit your game, comment why and close it. Questions go here as comments.
 
-Using an AI assistant? Point it at this issue and [CONTRIBUTING](https://github.com/${HUB}/blob/main/CONTRIBUTING.md).
+Using an AI assistant? Point it at this issue and [GAME_CONTRACT](https://github.com/${HUB}/blob/main/GAME_CONTRACT.md).
 
 Sent from [${rel}](${source}).`;
 

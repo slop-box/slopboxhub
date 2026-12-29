@@ -6,4 +6,4 @@ When a timer ends on a text box, submit what the player typed, as if they presse
 - An empty box is your call: skip the player, use a stock answer, or score nothing.
 - No timed text boxes in your game? Say so and close this.
 
-Rule: **Timed text boxes** in [CONTRIBUTING](https://github.com/slop-box/slopboxhub/blob/main/CONTRIBUTING.md#b-bring-a-game-you-already-have).
+Rule: 21 in [GAME_CONTRACT](https://github.com/slop-box/slopboxhub/blob/main/GAME_CONTRACT.md#players).

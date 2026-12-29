@@ -73,3 +73,23 @@ A game without `/rooms` still works, but its **Join Room** stays grayed out beca
 
 17. **Runs alone with `npm start`.** No hub, Docker or server needed to work on a game.
 18. **Pushing to `main` publishes the image.** The server picks it up at Watchtower's next run, unless games are open. (**Deploy now**, for an immediate server update, isn't turned on yet.)
+
+## Players
+
+19. **A phone keeps its name only for its current room.** Phones get passed around.
+    - Save the room code and name together on join. Rejoin under the saved name only if the code matches (rule 15).
+    - Forget both when the room closes or the player leaves.
+    - The template's `public/phone.js` does this.
+20. **Names are 12 characters at most.**
+    - Set `maxlength="12"` on the name box, and cut to 12 on the server too: `Array.from(name.trim()).slice(0, 12).join('')`.
+    - Check that `WWWWWWWWWWWW` fits everywhere a name shows.
+21. **When a timer ends on a text box, submit what's typed,** as if the player pressed Submit.
+    - The phone's timer can lag. Have the server wait about a second for late answers, or send drafts as players type.
+    - Your game decides what an empty answer means.
+
+## TV
+
+22. **Keep TV page code plain.** Older TV browsers (LG webOS 6 ≈ Chrome 79) lack newer JavaScript and CSS.
+23. **Recommended: support the TV remote.** Copy [`public/tv-remote.js`](https://github.com/slop-box/game-template/blob/main/public/tv-remote.js) from the template unchanged and load it before your TV script.
+    - OK goes full screen, Back asks "Press Back again to leave", and the TV stays awake.
+    - If your TV page has menus or zoomed views, close them on Back with `TvRemote.init({ onBack })` (see the file's header).
