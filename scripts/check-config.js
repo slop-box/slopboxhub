@@ -83,6 +83,7 @@ function checkTags(g, where) {
   const choices = {
     tv: '"tv-required", "tv-optional" or "no-tv"',
     phones: '"phone-each", or "phones-<n>" (or "phones-<n>-<m>") for that many phones in all; the TV and a tablet don\'t count',
+    status: '"beta" or "incomplete"',
   };
   for (const group of TAGS.GROUPS.filter((gr) => gr.one)) {
     const have = inGroup[group.id] || [];

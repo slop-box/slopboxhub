@@ -92,6 +92,7 @@ h1 span { color: var(--accent); margin-left: 0.12em; }
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
   grid-gap: 1rem;
 }
+.games[hidden] { display: none; }
 
 .card {
   position: relative;
@@ -124,7 +125,7 @@ h1 span { color: var(--accent); margin-left: 0.12em; }
   letter-spacing: 0.2px;
   text-transform: lowercase; /* tags stay lowercase whatever games.json says */
 }
-.chips li.tag-beta { background: rgba(229, 168, 46, 0.22); color: #ffe2a8; }
+.chips li.tag-beta, .chips li.tag-incomplete { background: rgba(229, 168, 46, 0.22); color: #ffe2a8; }
 .chips li.dev { background: transparent; color: var(--muted); text-transform: none; } /* "by <dev>": names keep their case */
 
 .blurb { margin: 0 0 1rem; color: var(--muted); letter-spacing: 0.2px; }
@@ -265,6 +266,9 @@ footer p { margin: 0.25rem 0; }
 /* "No TV?" pointer to playthis.party, below the game list. */
 .banner.promo { margin: 1.5rem 0 0; border-left-color: var(--accent); }
 .banner.promo strong { color: var(--accent); }
+/* Incomplete games, below the promo. */
+.incomplete { margin-top: 1.5rem; }
+.incomplete .games { margin-top: 1rem; }
 
 .narrow { max-width: 34rem; }
 .logo-link { text-decoration: none; }

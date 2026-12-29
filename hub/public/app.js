@@ -258,14 +258,26 @@
   document.addEventListener('visibilitychange', loadDevs);
   window.addEventListener('pageshow', function (e) { if (e.persisted) loadDevs(); }); // back button
 
+  // Incomplete games: hidden until the button below the "No TV?" note is pressed.
+  var incomplete = document.getElementById('incomplete');
+  var incompleteList = document.getElementById('incomplete-games');
+  var incompleteToggle = document.getElementById('incomplete-toggle');
+  incompleteToggle.addEventListener('click', function () {
+    var open = incompleteList.hidden;
+    incompleteList.hidden = !open;
+    incompleteToggle.setAttribute('aria-expanded', String(open));
+    incompleteToggle.textContent = (open ? 'Hide' : 'Show') + ' incomplete games';
+    if (open) fitAll(); // labels can't be measured while hidden
+  });
+
   function show(games) {
     list.textContent = '';
     cards = [];
-    if (!games.length) {
-      list.appendChild(el('li', { 'class': 'note' }, 'No games yet.'));
-      return;
-    }
-    games.forEach(function (g) { list.appendChild(card(g)); });
+    games.forEach(function (g) {
+      (SlopBoxTags.isIncomplete(g.tags) ? incompleteList : list).appendChild(card(g));
+    });
+    if (!list.children.length) list.appendChild(el('li', { 'class': 'note' }, 'No games yet.'));
+    incomplete.hidden = !incompleteList.children.length;
     fitAll();
     loadRooms();
   }

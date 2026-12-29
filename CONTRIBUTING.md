@@ -208,7 +208,7 @@ git switch -c add-<id>
 
 ### Tags
 
-Tags are chips on the card showing what a group needs: `4+ players` `tv req'd` `1 phone per player`. Each game has **exactly one TV tag**, **exactly one phone tag**, and any extras.
+Tags are chips on the card showing what a group needs: `4+ players` `tv req'd` `1 phone per player`. Each game has **exactly one TV tag**, **exactly one phone tag**, **at most one status tag**, and any extras.
 
 | Tag | Shows as | Use it when |
 |---|---|---|
@@ -222,7 +222,9 @@ Tags are chips on the card showing what a group needs: `4+ players` `tv req'd` `
 | `phones-<n>-<m>` | n–m phones total | A range, e.g. `phones-1-2`. |
 | **Extras: any that apply** | | |
 | `tablet` | Tablet req'd | Needs a tablet too, e.g. QuickPic's drawing station. |
+| **Status: at most one** | | |
 | `beta` | Beta | Playable but rough. Drop it once solid. |
+| `incomplete` | Incomplete | Not ready to play. Hides the card behind **Show incomplete games** at the bottom of the page. |
 
 - **Count phones only.** A TV game with one scorekeeper phone is `["tv-required", "phones-1"]`.
 - **Count what it needs, not allows.** One scorekeeper phone is `phones-1`, even if spectators can join.

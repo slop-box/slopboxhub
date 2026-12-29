@@ -66,7 +66,7 @@
     "id": "outlawpoker",
     "name": "Outlaw Poker",
     "players": "2–10",
-    "tags": ["tv-required", "phone-each", "beta"],
+    "tags": ["tv-required", "phone-each", "incomplete"],
     "blurb": "Play Texas Hold'em with a secret way to cheat each hand. Can you catch your friends?",
     "dev": "cpchristenson",
     "repo": "https://github.com/slop-box/OutlawPoker"
@@ -75,7 +75,7 @@
     "id": "markedfordeath",
     "name": "Marked for Death",
     "players": "4–8",
-    "tags": ["tv-required", "phone-each", "beta"],
+    "tags": ["tv-required", "phone-each", "incomplete"],
     "blurb": "Coming Soon. Gather your court in the lobby for this supernatural game of social deduction.",
     "dev": "cpchristenson",
     "repo": "https://github.com/slop-box/MarkedForDeath"
@@ -93,7 +93,7 @@
     "id": "oozesmarter",
     "name": "Ooze Smarter?",
     "players": "2–10",
-    "tags": ["tv-required", "phone-each", "beta"],
+    "tags": ["tv-required", "phone-each", "incomplete"],
     "blurb": "Blob trivia. Secretly team up before each question, then split the points.",
     "dev": "bohrealis",
     "repo": "https://github.com/slop-box/oozesmarter"
