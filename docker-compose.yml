@@ -25,7 +25,6 @@ networks:
 volumes:
   hub-data:         # party gate state (open/closed), so a hub restart doesn't close the games
   debatebros-data:
-  oozesmarter-data:
 
 services:
   # Cloudflare Tunnel connector for Slop Box's own tunnel. The tunnel's routes (set in the
@@ -247,7 +246,8 @@ services:
     environment:
       SLOPBOX_ROOMS_TOKEN: ${SLOPBOX_ROOMS_TOKEN:-}
     volumes:
-      - oozesmarter-data:/app/data
+      # Question bank only; the game saves nothing. Allowed by READ_ONLY_BINDS in scripts/check-config.js.
+      - /mnt/user/appdata/slopbox/oozesmarter:/app/data:ro
     labels:
       net.unraid.docker.icon: https://${SLOPBOX_DOMAIN}/icon-512.png
       com.centurylinklabs.watchtower.enable: "true"

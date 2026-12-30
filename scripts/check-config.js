@@ -14,6 +14,9 @@ const ID_RE = /^[a-z0-9]+$/;
 const OLD_IDS = new Set(['aviations-anonymous']);
 // Services that aren't games. Game ids can't use these names either, or the compose service would clash.
 const INFRA = ['caddy', 'cloudflared', 'hub'];
+// Read-only server folders a game may mount at /app/data instead of a volume, for files the server
+// owner supplies. The game can't save anything there.
+const READ_ONLY_BINDS = { oozesmarter: '/mnt/user/appdata/slopbox/oozesmarter' };
 const RESERVED = new Set([...INFRA, 'www']);
 
 // The update-lock hook (PLAN.md Step 11). Watchtower runs it inside the game before updating it.
@@ -164,6 +167,7 @@ for (const id of ids) {
   for (const v of s.volumes || []) {
     if (v.type === 'tmpfs') continue; // scratch space in memory, gone on restart
     if (v.type === 'bind') {
+      if (Object.hasOwn(READ_ONLY_BINDS, id) && v.source === READ_ONLY_BINDS[id] && v.target === '/app/data' && v.read_only === true) continue;
       fail('docker-compose.yml', `${id}: no bind mounts (got ${v.source}). Games save data in the named volume ${volume}: ${expected}.`);
     } else if (v.type !== 'volume') {
       fail('docker-compose.yml', `${id}: ${v.type} mounts aren't allowed. ${expected[0].toUpperCase()}${expected.slice(1)}.`);

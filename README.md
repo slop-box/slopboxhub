@@ -136,6 +136,7 @@ It needs steps 1 (`WATCHTOWER_API_TOKEN` only), 3, 4 and 5 above. Without `WATCH
 
 A game that saves data gets a Docker named volume, `<id>-data`, at `/app/data`. On the server it's `slopboxhub_<id>-data`. The hub's state (gate, update history) is in `slopboxhub_hub-data`.
 - **No setup.** Docker copies the image's `/app/data` (owner included) into a new volume, so the non-root game can write. **Hub checks** keep games to their own volume, with no bind mounts.
+- **Exception:** Ooze Smarter saves nothing. It reads its questions from `/mnt/user/appdata/slopbox/oozesmarter`, mounted read-only ([setup](https://github.com/slop-box/oozesmarter#questions)).
 - **Survives** restarts, Watchtower updates, and **Compose Down**/**Compose Up**.
 - **Erased by** `docker compose down -v`, or deleting Unraid's Docker image or directory.
 - **Not backed up.** Volumes live in Docker's storage, so appdata backups miss them.
