@@ -94,7 +94,7 @@
     "name": "Ooze Smarter?",
     "players": "2–10",
     "tags": ["tv-required", "phone-each", "incomplete"],
-    "blurb": "Blob trivia. Secretly team up before each question, then split the points.",
+    "blurb": "Blob trivia. Secretly team up before each round, then split the points.",
     "dev": "bohrealis",
     "repo": "https://github.com/slop-box/oozesmarter"
   }
